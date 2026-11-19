@@ -12,12 +12,13 @@ const copy = {
     title: '关于本站的一点说明',
     intro: '👋 你好，我是这个项目的作者，一名普通的在校大学生。',
     budget:
-      '💸 因为预算有限，网站的后端、数据库和部署都尽量使用免费套餐，所以部分页面在加载速度和使用体验上可能不如付费方案。',
-    windowLabel: '停服窗口',
+      '💸 因为预算有限，网站的后端、数据库和部署都尽量使用免费套餐。免费额度有限，所以网站偶尔会加载变慢、部分功能不可用，甚至短时间停运。',
+    windowLabel: '一次真实案例',
     window: '2026 年 11 月 13 日 – 12 月 1 日',
     outage:
-      '🛠️ 受免费额度影响，后端与数据库在上述窗口暂停服务；期间登录、搜索等功能暂时不可用。',
-    thanks: '🙏 个人开发不易，感谢你的理解与耐心。',
+      '🛠️ 例如这段时间里，免费额度耗尽，后端与数据库暂停，登录、搜索等功能一度无法使用。',
+    standing:
+      '📌 这段说明会一直保留：只要网站还在免费套餐上运行，类似情况以后仍可能发生。我会尽量缩短恢复时间，也感谢你的理解与耐心。',
     cta: '我知道了',
     signature: '— 本站作者',
     close: '关闭',
@@ -27,12 +28,13 @@ const copy = {
     title: 'About this site',
     intro: "👋 Hi, I'm the developer of this project — an ordinary university student.",
     budget:
-      '💸 With a limited budget, the backend, database and deployment all run on free-tier services, so some pages may load more slowly or feel less polished than a paid setup.',
-    windowLabel: 'Outage window',
+      '💸 With a limited budget, the backend, database and deployment all run on free-tier services. Free quotas are limited, so the site may occasionally load slowly, lose some features, or even go offline for a short period.',
+    windowLabel: 'A real example',
     window: '13 November – 1 December 2026',
     outage:
-      '🛠️ Because the free quota ran out, the backend and database are paused for the window above; login, search and other API features are unavailable during this period.',
-    thanks: '🙏 Thank you for your patience and understanding.',
+      '🛠️ During this period, the free quota ran out, the backend and database were suspended, and login, search and other features were unavailable.',
+    standing:
+      "📌 This note will stay here: as long as the site runs on free tiers, similar outages may happen again. I'll do my best to keep them short — thank you for your patience and understanding.",
     cta: 'Got it',
     signature: '— The developer',
     close: 'Close',
@@ -136,7 +138,7 @@ export default function MaintenanceNotice() {
             </div>
 
             <p>{t.outage}</p>
-            <p>{t.thanks}</p>
+            <p>{t.standing}</p>
           </div>
 
           <div className="mt-6 flex items-center justify-between gap-3">
