@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ParticleBackground from './ParticleBackground';
 import BioBackground from './BioBackground';
 import ErrorBoundary from './ErrorBoundary';
+import MaintenanceNotice from './MaintenanceNotice';
 import { LanguageProvider } from '../lib/i18n';
 import { prewarmBackend } from '../lib/backendWarmup';
 import { Toaster } from 'react-hot-toast';
@@ -43,6 +44,7 @@ export default function ClientProvider({ children }: { children: ReactNode }) {
           <ParticleBackground />
           <BioBackground />
           <div className="relative z-10">{children}</div>
+          <MaintenanceNotice />
           <Toaster
             position="top-right"
             toastOptions={{
