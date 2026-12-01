@@ -35,6 +35,11 @@ export default function CTASection() {
         className="pointer-events-none absolute -right-16 top-1/2 hidden h-72 w-72 -translate-y-1/2 rounded-full border border-white/10 xl:block"
       />
 
+      {/* 浮光掠影：一道很慢的斜向光带，约 22 秒扫过一次 */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -inset-y-24 left-0 w-[60%] animate-sheen rounded-full bg-gradient-to-r from-transparent via-white/15 to-transparent blur-2xl" />
+      </div>
+
       <div className="relative z-10 mx-auto max-w-4xl text-center">
         <ScrollReveal>
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-50 backdrop-blur-sm">

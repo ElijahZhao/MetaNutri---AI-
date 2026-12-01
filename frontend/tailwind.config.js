@@ -15,6 +15,7 @@ module.exports = {
         'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
         'fade-in': 'fade-in 0.5s ease-out forwards',
         'slide-up': 'slide-up 0.6s ease-out forwards',
+        sheen: 'sheen 22s ease-in-out infinite',
       },
       keyframes: {
         float: {
@@ -32,6 +33,13 @@ module.exports = {
         'slide-up': {
           '0%': { opacity: '0', transform: 'translateY(20px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        sheen: {
+          '0%': { transform: 'translateX(-180%) skewX(-16deg)', opacity: '0' },
+          '10%': { opacity: '1' },
+          '40%': { transform: 'translateX(320%) skewX(-16deg)', opacity: '1' },
+          '50%': { transform: 'translateX(320%) skewX(-16deg)', opacity: '0' },
+          '100%': { transform: 'translateX(320%) skewX(-16deg)', opacity: '0' },
         },
       },
     },
