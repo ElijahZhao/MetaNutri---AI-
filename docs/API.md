@@ -27,7 +27,7 @@
 
 | 是否鉴权 | 接口 |
 |----------|------|
-| 公开 | `/api/auth/*`（登录/注册/刷新/登出/找回密码）、`/health` |
+| 公开 | `/api/auth/*`（登录/注册/刷新/登出/找回密码）、`/health`、`/healthz` |
 | 需登录 | `/api/foods/*`、`/users/*`、`/api/genomic/*`、`/api/microbiome/*`、`/api/metabolomics/*`、`/api/predict/*`、`/api/recommendations/*`、`/api/datasets/*`、`/api/nutrition-alerts/*`、`/api/import-export/*` |
 
 ---
@@ -153,4 +153,9 @@
 ```
 GET /health
 ```
-返回 `{"status": "ok", "service": "MetaNutri", "database": "ok"}`，`database` 表示 PostgreSQL 连通状态。
+返回 `{"status": "ok", "service": "MetaNutri", "database": "ok"}`，`database` 表示 PostgreSQL 连通状态。数据库探测失败时返回 `503` 与 `{"status": "degraded", "database": "error"}`，用于就绪检查。
+
+```
+GET /healthz
+```
+只表示进程存活，不访问数据库，恒定返回 `{"status": "ok"}`（200）。保活/存活探针应使用此端点，避免数据库短暂不可用时被判为失败。

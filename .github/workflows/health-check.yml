@@ -7,12 +7,15 @@ name: Production Health Check
 #
 # Why the keep-alive moved out: Render's free tier spins a service down after
 # ~15 minutes without external traffic, so the next visitor pays a 30-60s cold
-# start. A cron-job.org job pings /health every 10 minutes, holding one instance
+# start. A cron-job.org job pings /healthz every 10 minutes, holding one instance
 # up 24/7 (~730 instance-hours a month, inside Render's 750 free hours). That
 # replaces the old `on: schedule` here, which never fired — GitHub delivered
 # zero `schedule` events in this repository, and moving the cron off the hour
 # did not change that. The frontend prewarm + cold-start UX (see
 # frontend/src/lib/backendWarmup.ts) still covers any gap.
+#
+# /healthz is a liveness ping that never touches the database; /health below
+# stays a readiness check and returns 503 when PostgreSQL is unreachable.
 #
 # Caveat: this runs as soon as the push lands, which can be before Render
 # finishes deploying, so read it as an availability smoke test, not as proof

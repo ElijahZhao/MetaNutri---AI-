@@ -125,7 +125,7 @@ docker-compose up -d
 
 Render 免费 Web Service 在 **约 15 分钟无请求后进入休眠**，下一次请求会触发冷启动（可能等待数十秒）。生产环境通过 **外部定时器 cron-job.org** 每 10 分钟请求一次 `/health` 维持实例常驻：
 
-- 任务 URL：`https://metanutri-backend.onrender.com/health`
+- 任务 URL：`https://metanutri-backend.onrender.com/healthz`（存活探针，不查数据库；用 `/health` 会在数据库抖动时被判失败）
 - 频率：每 10 分钟
 - 自定义请求头（用于在日志中识别）：`User-Agent: MetaNutriKeepAlive/1.0`
 
@@ -171,6 +171,14 @@ GET /health
 ```
 
 `database` 字段为 `ok` 表示后端到 PostgreSQL 的通道正常，是验证"后端 1 数据库"是否打通的最快手段。
+
+数据库不可达时 `/health` 返回 `503`（`status: degraded`），这是给就绪检查用的。**保活与存活探针请用 `/healthz`**：
+
+```http
+GET /healthz
+```
+
+恒定返回 `{"status": "ok"}`，不访问数据库，因此数据库抖动不会让 cron-job.org 记一次失败。
 
 ---
 

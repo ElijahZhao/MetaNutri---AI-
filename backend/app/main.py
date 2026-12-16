@@ -82,6 +82,17 @@ app.include_router(import_export.router)
 app.include_router(nutrition_alerts.router)
 
 
+@app.get("/healthz")
+async def liveness():
+    """Process-level liveness for uptime pings.
+
+    Deliberately does not touch the database: a keep-alive request must not fail
+    because the pooler is waking up, otherwise the pinger records a failed run
+    and can stop the service from being kept warm. Use /health for readiness.
+    """
+    return {"status": "ok"}
+
+
 @app.get("/health")
 async def health_check():
     db_status = "not_tested"
