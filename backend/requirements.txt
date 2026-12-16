@@ -1,5 +1,8 @@
 # Web framework + ASGI
-fastapi==0.115.0
+fastapi==0.168.1
+# Pin the fixed Starlette explicitly so resolver drift cannot reintroduce the
+# vulnerable 0.38.x line that FastAPI 0.115 used to pull in.
+starlette==1.10.0
 uvicorn[standard]==0.30.0
 
 # ORM + async DB drivers. aiosqlite is the default local-fallback engine
@@ -15,9 +18,9 @@ aiosqlite==0.20.0
 asyncpg==0.29.0
 
 # Validation + settings
-pydantic==2.8.2
+pydantic==2.14.4
 pydantic-settings==2.3.4
-pydantic[email]==2.8.2
+pydantic[email]==2.14.4
 
 # Auth: JWT + password hashing. PyJWT is the JOSE implementation; HS256 (the
 # only algorithm used here) needs no cryptography extra.
