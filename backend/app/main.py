@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from contextlib import asynccontextmanager
 import logging
@@ -19,13 +20,18 @@ async def lifespan(app: FastAPI):
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         logger.info("Database tables initialized successfully")
-    except Exception as e:
-        logger.warning(f"Database initialization failed (app will start without DB): {e}")
+    except Exception:
+        # In production a database that cannot be initialized must fail the
+        # deploy instead of serving a healthy-looking API whose routes all 500.
+        logger.exception("Database initialization failed")
+        if settings.is_production:
+            raise
+        logger.warning("Development mode: starting without a working database")
     try:
         await seed_foods()
         logger.info("Food seed data ensured (idempotent)")
-    except Exception as e:
-        logger.warning(f"Food seed failed (continuing): {e}")
+    except Exception:
+        logger.exception("Food seed failed (continuing)")
     yield
     try:
         await engine.dispose()
@@ -88,4 +94,13 @@ async def health_check():
         # Log the full error server-side and report only a generic status.
         db_status = "error"
         logger.exception("Health check: database probe failed")
-    return {"status": "ok", "service": settings.PROJECT_NAME, "database": db_status}
+
+    healthy = db_status == "ok"
+    return JSONResponse(
+        status_code=200 if healthy else 503,
+        content={
+            "status": "ok" if healthy else "degraded",
+            "service": settings.PROJECT_NAME,
+            "database": db_status,
+        },
+    )
