@@ -357,8 +357,7 @@ Set-Cookie: metanutri_refresh=...; HttpOnly; SameSite=Lax
 - [DATASETS.md](docs/DATASETS.md)——8 个精选数据集与来源
 - [DEPLOYMENT.md](docs/DEPLOYMENT.md)——云端部署
 - [ROADMAP.md](docs/ROADMAP.md)——研究路线与边界
-- [AUDITS.md](docs/AUDITS.md)——审查与修复记录
-- [PROJECT-NOTES.md](docs/PROJECT-NOTES.md)——仓库拆分理由
+- [PROJECT-NOTES.md](docs/PROJECT-NOTES.md)——平台与研究模块为何分开
 
 ## 🤝 参与贡献
 

@@ -357,8 +357,7 @@ All jobs run on every push and pull request via [`.github/workflows/ci.yml`](.gi
 - [DATASETS.md](docs/DATASETS.md) — the 8 curated datasets and provenance
 - [DEPLOYMENT.md](docs/DEPLOYMENT.md) — cloud deployment
 - [ROADMAP.md](docs/ROADMAP.md) — research roadmap and scope
-- [AUDITS.md](docs/AUDITS.md) — audit and remediation log
-- [PROJECT-NOTES.md](docs/PROJECT-NOTES.md) — repository split rationale
+- [PROJECT-NOTES.md](docs/PROJECT-NOTES.md) — why the platform and the research module are separate
 
 ## 🤝 Contributing
 

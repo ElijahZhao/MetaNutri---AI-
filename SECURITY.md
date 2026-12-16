@@ -46,8 +46,8 @@ the deployed demo), a description, reproduction steps, and the impact you see.
 - **CSRF.** Auth cookies are `SameSite=Lax` and the frontend proxies `/api` on
   its own origin, so cross-site writes do not carry credentials. The backend
   refuses to start with `COOKIE_SAMESITE=none` unless
-  `ALLOW_INSECURE_SAMESITE_NONE=1` is set, because the project has no CSRF token
-  or Origin/Referer check as a fallback (see `docs/AUDITS.md` §3).
+  `ALLOW_INSECURE_SAMESITE_NONE=1` is set, because the cookie attribute is the
+  only CSRF defence: the project has no CSRF token and no Origin/Referer check.
 - **Token revocation.** Access tokens last 30 minutes, refresh tokens 14 days, and
   both carry `iat` and `jti`. Refresh tokens rotate on every use and are stored
   only as a SHA-256 hash in `refresh_sessions`, so a replayed token no longer
