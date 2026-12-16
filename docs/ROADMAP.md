@@ -40,7 +40,7 @@
 **已实证（真实抓取）**
 
 - **可访问性**：无需凭据、无登录页。但 `physionet.org/files/` 实测限速约 68 KB/s（627 MB 全量不可行）；走官方开放端点 `physionet-open.s3.amazonaws.com/cgmacros/1.0.0/` 实测 264–885 KB/s，**这是唯一可行的下载通道**
-- **包结构**：ZIP 657,187,340 字节（626.7 MB），内含 3593 个条目 —— 45 个 `CGMacros-0XX/CGMacros-0XX.csv` + 约 3545 张餐食照片 + `bio.csv` / `microbes.csv` / `gut_health_test.csv`（**这些 CSV 未作为独立顶层文件暴露，只能从 ZIP 内取**）
+- **包结构**：ZIP 657,187,340 字节（626.7 MB），内含 3593 个条目：45 个 `CGMacros-0XX/CGMacros-0XX.csv` + 约 3545 张餐食照片 + `bio.csv` / `microbes.csv` / `gut_health_test.csv`（**这些 CSV 未作为独立顶层文件暴露，只能从 ZIP 内取**）
 - **主表真实列名（逐字）**：
   `Unnamed: 0, Timestamp, Libre GL, Dexcom GL, HR, Calories (Activity), METs, Meal Type, Calories, Carbs, Protein, Fat, Fiber, Amount Consumed , Image path`
 - **餐食标记方式**：进餐起始行填 `Meal Type`，同一行给出该餐的 Calories/Carbs/Protein/Fat/Fiber/Amount Consumed/Image path，非进餐行为空。实测取值含 `Snacks`（**数据字典只写了 Breakfast/Lunch/Dinner，已过时**）
@@ -52,7 +52,7 @@
 ### 1.3 评估协议（避免数据泄漏，这是报告的核心）
 
 - **划分**：Leave-One-Subject-Out / grouped k-fold。绝不用随机按样本划分。
-  - 依据：有研究证明同一数据在随机划分下 RMSE 11.9 mg/dL，而按受试者划分（LOPO）为 21.22 mg/dL——**误差近乎翻倍，即随机划分严重高估性能**
+  - 依据：有研究证明同一数据在随机划分下 RMSE 11.9 mg/dL，而按受试者划分（LOPO）为 21.22 mg/dL，误差近乎翻倍，说明随机划分会严重高估性能
   - 预处理（标准化等）只能在训练折上拟合
 - **指标**：
   - 主指标：**R / R²**（预测反应 vs 观测反应，领域标准）
@@ -125,7 +125,7 @@ MetaNutri---AI-/
     └── app/           Streamlit Demo（独立部署）
 ```
 
-Demo 部署平台：**Streamlit Community Cloud**——免费且原生支持 Streamlit；代码经 GitHub（`ElijahZhao/MetaNutri-Ai-ppgr-predictor`）托管后一键部署。（原计划 Hugging Face Spaces 因免费档不再提供 Streamlit SDK 而弃用，见 §5。）
+Demo 部署平台：**Streamlit Community Cloud**，免费且原生支持 Streamlit；代码经 GitHub（`ElijahZhao/MetaNutri-Ai-ppgr-predictor`）托管后一键部署。（原计划 Hugging Face Spaces 因免费档不再提供 Streamlit SDK 而弃用，见 §5。）
 
 ---
 
@@ -158,7 +158,7 @@ Demo 部署平台：**Streamlit Community Cloud**——免费且原生支持 Str
 - [x] **技术报告**：**英文为主**，正文约 2000 词 + 4–6 图 + 3–4 表
 - [x] **P4（回接线上平台）**：**不做**（违反"平台冻结"约束，且 Render 512 MB 承载不了）
 - [x] **Demo 托管平台：HF Spaces → Streamlit Community Cloud**。原因：Hugging Face 免费档的 Space SDK 仅剩 **Static**，**Gradio / Docker 需付费 PRO**，且已不提供 Streamlit SDK，原定 `space_sdk="streamlit"` 方案不可行。代价：免费实例空闲会休眠（冷启动 30–60 s）。
-- [x] **SHAP 实现：用 XGBoost 原生 `pred_contribs`（精确 TreeSHAP）**，不引入 `shap` 依赖 —— 算法与 `shap.TreeExplainer` 一致，且省去一个重依赖，更适合 Demo 环境。
+- [x] **SHAP 实现：用 XGBoost 原生 `pred_contribs`（精确 TreeSHAP）**，不引入 `shap` 依赖：算法与 `shap.TreeExplainer` 一致，且省去一个重依赖，更适合 Demo 环境。
 
 ---
 

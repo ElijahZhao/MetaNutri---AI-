@@ -2,7 +2,7 @@
 
 MetaNutri 使用多种公共数据集来支持精准营养代谢预测。数据集的实际管理入口是后端 `/api/datasets/*` 路由（对应 [`backend/app/api/datasets.py`](../backend/app/api/datasets.py)）、底层的本地生成脚本（[`backend/app/ml/dataset_downloader.py`](../backend/app/ml/dataset_downloader.py)）。生成的 JSON 落在 [`backend/data/`](../backend/data/) 目录，典型样例已随仓库提交。
 
-> ⚠️ **诚实说明（演示性质）**：所谓"下载器"**并不联网**——它只是把内置的小型样例/参考数据写入 `backend/data/*.json`，数据量很小、仅供演示，**不是**来自 USDA / KEGG / HMP 的完整数据集。天池（TianChi）客户端返回的是**模拟占位结果**，真实接入需要阿里云 AK/SK 与数据授权。这些接口用于演示数据管理流程与工程结构，**不代表**真实的第三方数据接入。
+> ⚠️ **诚实说明（演示性质）**：所谓"下载器"**并不联网**，只是把内置的小型样例/参考数据写入 `backend/data/*.json`，数据量很小、仅供演示，**不是**来自 USDA / KEGG / HMP 的完整数据集。天池（TianChi）客户端返回的是**模拟占位结果**，真实接入需要阿里云 AK/SK 与数据授权。这些接口用于演示数据管理流程与工程结构，**不代表**真实的第三方数据接入。
 
 > 所有 datasets 接口都需要**登录认证**（httpOnly Cookie），公有数据集本身是只读的参考数据，下载和导入会被记录为请求。
 

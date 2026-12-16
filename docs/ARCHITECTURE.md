@@ -10,13 +10,12 @@ project rather than a multi-team product.
 
 MetaNutri---AI- has three parts, deliberately separated:
 
-1. **The platform** (`frontend/` + `backend/`) — a full-stack demonstration app.
+1. **The platform** (`frontend/` + `backend`): a full-stack demonstration app.
    Its "AI" endpoints are **illustrative placeholders**: the interface is real,
    the models behind it are not. It is not wired to the research models.
-2. **The research module** (`research/`) — the genuine machine learning:
-   data pipeline, training, evaluation, the technical report, and a Streamlit
-   demo that runs the real trained models.
-3. **The deploy repo** (`MetaNutri-Ai-ppgr-predictor`) — a curated, self-contained subset of
+2. **The research module** (`research/`): data pipeline, training, evaluation,
+   the technical report, and a Streamlit demo that runs the trained models.
+3. **The deploy repo** (`MetaNutri-Ai-ppgr-predictor`): a curated, self-contained subset of
    (2), hosted on Streamlit Community Cloud. Regenerated from this repo; nothing
    flows back.
 
