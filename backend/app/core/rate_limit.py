@@ -27,13 +27,21 @@ _EXEMPT_PATHS = {"/health", "/healthz", "/favicon.ico"}
 
 
 def client_ip(request: Request) -> str:
-    """Best-effort client IP, honouring the proxy header set by Render/Vercel."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Best-effort client IP.
+
+    Render sits behind Cloudflare, which sets ``CF-Connecting-IP`` to the real
+    client. Prefer it over ``X-Forwarded-For``: Render keeps any client-supplied
+    XFF entries and appends to them, so the leftmost value is attacker-controlled.
+    """
+    cf_ip = request.headers.get("cf-connecting-ip")
+    if cf_ip:
+        return cf_ip.strip()
     real_ip = request.headers.get("x-real-ip")
     if real_ip:
         return real_ip.strip()
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
 
 

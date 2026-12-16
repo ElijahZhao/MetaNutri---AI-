@@ -54,8 +54,20 @@ def _prune_and_count(records, window: float, now: float):
     return records
 
 
+def _prune_store(store: dict, window: float, now: float):
+    """Bound the in-process auth counters so unique keys cannot grow forever."""
+    if len(store) <= 10_000:
+        return
+    cutoff = now - window
+    for key, records in list(store.items()):
+        if not records or records[-1] <= cutoff:
+            store.pop(key, None)
+
+
 def _check_login_rate_limit(request: Request, username: str):
     now = time.monotonic()
+    _prune_store(_LOGIN_ATTEMPTS, _LOGIN_WINDOW_SECONDS, now)
+    _prune_store(_IP_LOGIN_BURST, _LOGIN_BURST_WINDOW, now)
     # Reuse the middleware helper so both limiters key off the real client IP
     # (x-forwarded-for / x-real-ip), not the proxy's address on Render/Vercel.
     client_ip = get_client_ip(request)
@@ -83,7 +95,6 @@ def _record_success(request: Request, username: str):
     by the sixth request even though nothing had failed.
     """
     client_ip = get_client_ip(request)
-    _IP_LOGIN_BURST.pop(client_ip, None)
     _LOGIN_ATTEMPTS.pop(f"{client_ip}:{username}", None)
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
