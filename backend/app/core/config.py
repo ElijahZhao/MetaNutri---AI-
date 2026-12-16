@@ -113,7 +113,7 @@ if settings.is_production and settings.DATABASE_URL.strip().startswith("sqlite")
 
 if settings.COOKIE_SAMESITE.strip().lower() == "none":
     # SameSite=None removes the only CSRF defence this project has: there is no
-    # CSRF token and no Origin/Referer check (see docs/AUDITS.md §3).
+    # CSRF token and no Origin/Referer check.
     # The frontend proxies /api on its own origin, so "lax" always works here;
     # "none" is only needed for a genuinely cross-site API, which this project
     # does not use. Refuse to start unless the operator explicitly accepts the
