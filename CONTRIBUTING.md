@@ -93,7 +93,9 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q    # tests/：单元 + API 测试
 ```
 
-`tests/` 覆盖密码哈希与 JWT（`test_security.py`）、配置校验（`test_config.py`）
+`tests/` 覆盖密码哈希与 JWT（`test_security.py`）、配置校验（`test_config.py`）、
+会话吊销与刷新轮换（`test_auth_session.py`）、健康检查（`test_health.py`）、
+流式导出（`test_export_stream.py`）、限流取值（`test_rate_limit.py`）
 与导入接口的校验分支（`test_import_export_api.py`），不需要数据库、Redis 或网络。
 CI 另外执行语法检查与导入冒烟：
 

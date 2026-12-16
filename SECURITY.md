@@ -1,7 +1,7 @@
 # Security Policy
 
 MetaNutri---AI- is a research and portfolio project. It is **not** a medical
-device and ships no clinical functionality — see the disclaimer in the README.
+device and ships no clinical functionality; see the disclaimer in the README.
 Even so, security reports are taken seriously.
 
 ## Supported Versions
@@ -14,8 +14,7 @@ follow the same rule: their latest `main` is supported, nothing older.
 
 ## Reporting a Vulnerability
 
-Please report suspected vulnerabilities **privately** — do not open a public
-issue.
+Please report suspected vulnerabilities **privately**; do not open a public issue.
 
 - Preferred: GitHub [private vulnerability reporting](https://github.com/ElijahZhao/MetaNutri---AI-/security/advisories/new)
   (repository **Security** tab → *Report a vulnerability*).
@@ -39,7 +38,7 @@ the deployed demo), a description, reproduction steps, and the impact you see.
 
 - **Password reset.** `/api/auth/forgot-password` returns an identical response
   whether or not the email is registered, and does **not** include the reset
-  token unless `PASSWORD_RESET_RETURN_TOKEN` is explicitly enabled — a
+  token unless `PASSWORD_RESET_RETURN_TOKEN` is explicitly enabled, a
   local-development convenience that must never be set in production. In
   production the token has to be delivered out of band (email); knowing an email
   address alone cannot reset an account.
@@ -58,8 +57,8 @@ the deployed demo), a description, reproduction steps, and the impact you see.
 - **Rate limiting.** Every `/api` route passes through a fixed-window limiter
   (120 requests per minute per IP, 40 for writes). Login adds 5 attempts per
   username/IP per minute and 20 per IP per 5 minutes. Counters use Redis when it
-  is reachable and an in-process dict otherwise, so without Redis — or with
-  several workers — the limits hold per process rather than globally. `/health`,
+  is reachable and an in-process dict otherwise, so without Redis, or with
+  several workers, the limits hold per process rather than globally. `/health`,
   `/healthz` and `/favicon.ico` are exempt.
 - **Upload limits.** Imports are capped at 5 MB. The `Content-Length` header is
   checked first, then the body is read in 64 KiB chunks so an oversized upload
@@ -76,14 +75,14 @@ the deployed demo), a description, reproduction steps, and the impact you see.
   every Next.js page to render dynamically, which this deployment does not do. The
   residual risk is that CSP alone would not block an injected inline script;
   `frontend/src` currently has no XSS sink (`dangerouslySetInnerHTML`, `innerHTML`,
-  `eval`, `new Function`, `document.write` — none), and that is what keeps the
+  `eval`, `new Function`, `document.write`: none), and that is what keeps the
   gap from being exploitable today.
 - **Dependency checks.** CI runs, on every push and pull request:
   `pip-audit -r backend/requirements.txt -r backend/requirements-dev.txt`,
   `pip-audit -r research/app/requirements.txt -r research/requirements.txt`, and
   `npm audit --audit-level=high` for the frontend. Point `npm audit` at
-  `--registry=https://registry.npmjs.org` explicitly — mirror registries such as
-  `registry.npmmirror.com` answer the audit endpoint with `404`.
+  `--registry=https://registry.npmjs.org` explicitly, because mirror registries
+  such as `registry.npmmirror.com` answer the audit endpoint with `404`.
 - **Configuration fail-closed.** `APP_ENV` defaults to `production`. In that mode
   the backend refuses to start on the documented default `SECRET_KEY` or on the
   default SQLite `DATABASE_URL`, and a database that cannot be initialised raises
@@ -96,6 +95,6 @@ the deployed demo), a description, reproduction steps, and the impact you see.
 
 **In scope:** the platform (`frontend/`, `backend/`), the research module
 (`research/`), and the deployed demo.
-**Out of scope:** the upstream datasets themselves (CGMacros, BIG IDEAs — report
+**Out of scope:** the upstream datasets themselves (CGMacros, BIG IDEAs; report
 issues to their maintainers) and findings that require a compromised client or
 physical access.
