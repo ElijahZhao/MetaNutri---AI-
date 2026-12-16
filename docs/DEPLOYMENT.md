@@ -34,7 +34,7 @@ MetaNutri 采用三端分离的云原生架构。本文档说明**三者在生�
 - **后端通过 `DATABASE_URL` 连 Supabase PostgreSQL**：走 **连接池（pooler）**，端口 **5432（会话模式 Session）**。
   - 为什么必须用 pooler：Render 服务器**没有 IPv6**，而 Supabase 直连主机名（`db.xxxx.supabase.co`）只解析 IPv6，无法直连。
   - 为什么用 5432 会话模式而不是 6543 事务模式：事务池（pgbouncer 串行复用连接）会与 asyncpg 的预编译语句缓存冲突，导致偶发 `prepared statement already exists` 500 错误。会话模式下后端已通过 `?prepared_statement_cache_size=0` 进一步规避。
-- **认证采用 httpOnly Cookie**：登录成功后后端通过 `Set-Cookie` 下发 `metanutri_access` / `metanutri_refresh` 两个 **httpOnly Cookie**，浏览器自动随请求携带，无需在 JS 里手动附加 `Authorization` 头。刷新令牌每次使用都会轮换，且与 Redis 缓存校验，防重放。
+- **认证采用 httpOnly Cookie**：登录成功后后端通过 `Set-Cookie` 下发 `metanutri_access` / `metanutri_refresh` 两个 **httpOnly Cookie**，浏览器自动随请求携带，无需在 JS 里手动附加 `Authorization` 头。刷新令牌每次使用都会轮换，并与数据库 `refresh_sessions` 中的哈希校验，防重放；登出/改密通过 `token_state` 中的吊销时间戳使旧 access token 立即失效。
 - **CORS 白名单仅作兜底**：同源代理下浏览器不会触发跨域，但直接访问后端 API、Swagger 或非浏览器客户端仍受 CORS 约束。后端启用 `allow_credentials=True`（Cookie 必须），对 `*.vercel.app` 用 `allow_origin_regex` 放行，其余来源走 `CORS_ORIGINS` 精确列表。**不是** `allow_origins=["*"]`（通配符与 `allow_credentials=True` 互斥）。
 
 ---
@@ -47,14 +47,17 @@ MetaNutri 采用三端分离的云原生架构。本文档说明**三者在生�
 
 | 变量 | 值 | 说明 |
 |------|----|------|
+| `APP_ENV` | 不设置（默认 `production`） | 只有显式设为 `development` 才允许本地默认值；Render 即使误设 development 也会按生产处理 |
 | `DATABASE_URL` | `postgresql://postgres.<PROJECT-REF>:<DB_PASSWORD>@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres` | **会话池(5432)**，IPv4 可解析；禁用预编译缓存 |
-| `SECRET_KEY` | 一个高熵随机字符串 | JWT 签名密钥，生产必须改 |
+| `SECRET_KEY` | 一个高熵随机字符串 | JWT 签名密钥；生产使用默认值会直接拒绝启动 |
 | `CORS_ORIGINS` | `https://meta-nutri-ai.vercel.app` | 逗号分隔的浏览器来源白名单（可选）。同源代理下浏览器不触发 CORS，仅直接访问 API / Swagger 时需要；未设置时使用 `app/main.py` 的内置默认 |
 | `FRONTEND_URL` | `https://meta-nutri-ai.vercel.app` | 拼接「忘记密码」重置链接用（仅在 `PASSWORD_RESET_RETURN_TOKEN=true` 时生效） |
 | `PASSWORD_RESET_RETURN_TOKEN` | 不设置（默认 `false`） | `false` 时 `/api/auth/forgot-password` **不**返回重置令牌，需由邮件通道下发；设为 `true` 仅用于本地开发（无邮件服务） |
 | `COOKIE_SAMESITE` | 不设置（默认 `lax`） | 设为 `none` 会移除唯一 CSRF 防线，后端将**拒绝启动**，除非同时设置 `ALLOW_INSECURE_SAMESITE_NONE=1` |
-| `ALLOW_DEFAULT_SECRET_KEY` | 不设置 | 仅设为 `1` 时才允许在生产使用默认 `SECRET_KEY`；默认会在生产硬失败，避免弱密钥上线 |
+| `ALLOW_DEFAULT_SECRET_KEY` | 不设置 | 仅设为 `1` 时才允许在非 development 环境使用默认 `SECRET_KEY`；默认会拒绝启动，避免弱密钥上线 |
 | `PORT` | Render 自动注入（默认无） | Dockerfile 监听 `$PORT`，未设置则 8000 |
+
+> 令牌吊销与 refresh 会话存放在数据库表 `token_state` / `refresh_sessions`（由启动时的 `create_all` 创建）。升级到该版本后，旧的 refresh cookie 不再对应数据库会话，用户需要重新登录一次。
 
 ### 前端（Vercel → Project → Settings → Environment Variables）
 
