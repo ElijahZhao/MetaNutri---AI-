@@ -66,7 +66,7 @@ const refreshSession = (): Promise<void> => {
   if (!refreshRequest) {
     // Use bare axios (not `api`) to avoid recursing through this interceptor.
     refreshRequest = axios
-      .post('/api/auth/refresh', {}, { withCredentials: true })
+      .post('/api/auth/refresh', {}, { withCredentials: true, timeout: 15000 })
       .then(() => undefined)
       .finally(() => {
         refreshRequest = null;

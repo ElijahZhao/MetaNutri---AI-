@@ -27,6 +27,11 @@ export default function ClientProvider({ children }: { children: ReactNode }) {
             retry: (failureCount: number, error: unknown) => {
               const statusCode = (error as { statusCode?: number } | null)?.statusCode;
               if (statusCode === 401 || statusCode === 403) return false;
+              // A request that already waited out the 60s timeout should not be
+              // retried twice more; three attempts look like an endless spinner.
+              const code = (error as { code?: string } | null)?.code;
+              const message = (error as { message?: string } | null)?.message;
+              if (code === 'ECONNABORTED' || message?.includes('timeout')) return false;
               return failureCount < 2;
             },
           },
