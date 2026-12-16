@@ -83,11 +83,27 @@ export const useAuthStore = create<AuthState>()(
         // Clear locally first so the UI reacts immediately; the API call only
         // needs to revoke the server-side session and clear the cookies.
         get().clearSession();
-        void import('@/lib/api').then(({ authAPI }) =>
-          authAPI.logout().catch(() => {
-            // Already signed out / offline — local state is cleared either way.
-          })
-        );
+        void (async () => {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            const { authAPI } = await import('@/lib/api');
+            const timeout = new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(new Error('logout timeout')), 5000);
+            });
+            await Promise.race([authAPI.logout(), timeout]);
+          } catch {
+            // The backend may be down. JavaScript cannot clear httpOnly cookies,
+            // so ask the Next server to expire them; otherwise the edge guard
+            // keeps bouncing /login -> /dashboard and the user is locked out.
+            try {
+              await fetch('/session/clear', { method: 'POST' });
+            } catch {
+              // Offline: the local session is already cleared.
+            }
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        })();
       },
 
       clearSession: () => set({ user: null }),
