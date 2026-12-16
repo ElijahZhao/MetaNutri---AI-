@@ -117,7 +117,7 @@ docker-compose up -d
 | 后端 | http://localhost:8000 |
 | 数据库/Redis | `DATABASE_URL` / `REDIS_URL` 指向容器 |
 
-本地默认后端用 SQLite（见 `app/core/config.py` 默认值），连线上 PostgreSQL 时通过 `DATABASE_URL` 环境变量切换。数据库表结构在启动时由 SQLAlchemy `Base.metadata.create_all` 自动创建（见 `app/main.py` lifespan）。
+本地默认后端用 SQLite（见 `app/core/config.py` 默认值），连线上 PostgreSQL 时通过 `DATABASE_URL` 环境变量切换。数据库表结构由启动前的 `alembic upgrade head` 管理：基线迁移 `0001_baseline` 幂等创建缺失表，已有表不会被改动；应用启动时的 `create_all` 仅作兜底。
 
 ---
 

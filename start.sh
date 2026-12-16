@@ -54,6 +54,7 @@ start_backend() {
 
     print_info "启动后端服务..."
     cd "$BACKEND_DIR"
+    python -m alembic upgrade head
     python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload > "$ROOT_DIR/backend.log" 2>&1 &
     BACKEND_PID=$!
     echo $BACKEND_PID > "$BACKEND_PID_FILE"

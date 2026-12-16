@@ -4,6 +4,7 @@ fastapi==0.168.1
 # vulnerable 0.38.x line that FastAPI 0.115 used to pull in.
 starlette==1.10.0
 uvicorn[standard]==0.30.0
+alembic==1.20.1
 
 # ORM + async DB drivers. aiosqlite is the default local-fallback engine
 # (sqlite+aiosqlite:///./metanutri.db in config.py); asyncpg covers the
