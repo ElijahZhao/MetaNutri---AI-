@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+import uuid
 import jwt
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, Request, status
@@ -9,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
-from app.core.redis import get_user_token
+from app.services.token_store import get_revoked_before
 
 pwd_context = CryptContext(schemes=["bcrypt", "sha256_crypt"], deprecated=["sha256_crypt"])
 
@@ -40,8 +41,16 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=15)
     # The explicit type claim stops a stolen refresh token from being replayed
-    # as an access token (and vice versa).
-    to_encode.update({"exp": expire, "type": ACCESS_TOKEN_TYPE})
+    # as an access token (and vice versa). ``iat`` lets a logout or password
+    # change invalidate every token issued before that moment.
+    to_encode.update(
+        {
+            "exp": expire,
+            "iat": datetime.now(timezone.utc),
+            "jti": str(uuid.uuid4()),
+            "type": ACCESS_TOKEN_TYPE,
+        }
+    )
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 
@@ -52,7 +61,14 @@ def create_refresh_token(data: dict, expires_delta: Optional[timedelta] = None) 
         expire = datetime.now(timezone.utc) + expires_delta
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire, "type": REFRESH_TOKEN_TYPE})
+    to_encode.update(
+        {
+            "exp": expire,
+            "iat": datetime.now(timezone.utc),
+            "jti": str(uuid.uuid4()),
+            "type": REFRESH_TOKEN_TYPE,
+        }
+    )
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 
@@ -91,9 +107,17 @@ async def get_current_user(
     except jwt.PyJWTError:
         raise credentials_exception
 
-    cached_token = get_user_token(user_id)
-    if cached_token is not None and cached_token != token:
-        raise credentials_exception
+    revoked_before = await get_revoked_before(db, user_id)
+    if revoked_before is not None:
+        issued_at = payload.get("iat")
+        if issued_at is None:
+            raise credentials_exception
+        try:
+            issued = datetime.fromtimestamp(float(issued_at), tz=timezone.utc)
+        except (TypeError, ValueError):
+            raise credentials_exception
+        if issued < revoked_before:
+            raise credentials_exception
 
     from sqlalchemy import select
     result = await db.execute(select(User).where(User.id == user_id))

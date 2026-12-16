@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import secrets
 import time
 
@@ -27,9 +27,13 @@ from app.core.security import (
 from app.core.config import settings
 from app.core.rate_limit import client_ip as get_client_ip
 from app.core.redis import (
-    cache_user_token, invalidate_user_token,
-    cache_refresh_token, get_refresh_token, invalidate_refresh_token,
     set_password_reset_token, get_password_reset_user_id, clear_password_reset_token,
+)
+from app.services.token_store import (
+    get_refresh_session,
+    hash_token,
+    revoke_user_tokens,
+    save_refresh_session,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -155,20 +159,18 @@ def _unauthorized_with_cleared_cookies() -> JSONResponse:
     return response
 
 
-def _issue_session(response: Response, user: User) -> LoginResponse:
-    """Mint a new access/refresh pair, cache it and set both httpOnly cookies."""
+async def _issue_session(response: Response, user: User, db: AsyncSession) -> LoginResponse:
+    """Mint a new access/refresh pair and persist the refresh session."""
     access_token = create_access_token(
         data={"sub": str(user.id)},
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     )
     refresh_token = create_refresh_token(data={"sub": str(user.id)})
+    expires_at = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES
+    )
 
-    cache_user_token(
-        str(user.id), access_token, expires_seconds=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
-    )
-    cache_refresh_token(
-        str(user.id), refresh_token, expires_seconds=settings.REFRESH_TOKEN_EXPIRE_MINUTES * 60
-    )
+    await save_refresh_session(db, str(user.id), refresh_token, expires_at)
     _set_auth_cookies(response, access_token, refresh_token)
     return LoginResponse(expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
 
@@ -190,7 +192,7 @@ async def login(
 
     _record_success(request, user_in.username)
 
-    return _issue_session(response, user)
+    return await _issue_session(response, user, db)
 
 
 @router.post("/refresh", response_model=LoginResponse)
@@ -201,8 +203,10 @@ async def refresh_session(
 ):
     """Exchange a valid refresh cookie for a fresh access/refresh pair.
 
-    The refresh token is rotated on every use and must match the cached one, so
-    a replayed (already rotated) token is rejected and the session is dropped.
+    The refresh token is rotated on every use and must match the database-backed
+    session, so a replayed (already rotated) token is rejected and the session is
+    dropped. Keeping the session in the database means a restart no longer
+    invalidates every user or revives logged-out tokens.
     """
     token = request.cookies.get(REFRESH_TOKEN_COOKIE)
     payload = decode_token(token, REFRESH_TOKEN_TYPE) if token else None
@@ -210,10 +214,17 @@ async def refresh_session(
         return _unauthorized_with_cleared_cookies()
 
     user_id = payload["sub"]
-    if get_refresh_token(user_id) != token:
+    stored = await get_refresh_session(db, user_id)
+    if stored is None or stored.token_hash != hash_token(token):
         # Reuse of a rotated token means the session may be compromised: drop it.
-        invalidate_user_token(user_id)
-        invalidate_refresh_token(user_id)
+        await revoke_user_tokens(db, user_id)
+        return _unauthorized_with_cleared_cookies()
+
+    expires_at = stored.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at <= datetime.now(timezone.utc):
+        await revoke_user_tokens(db, user_id)
         return _unauthorized_with_cleared_cookies()
 
     result = await db.execute(select(User).where(User.id == user_id))
@@ -221,11 +232,15 @@ async def refresh_session(
     if not user or not user.is_active:
         return _unauthorized_with_cleared_cookies()
 
-    return _issue_session(response, user)
+    return await _issue_session(response, user, db)
 
 
 @router.post("/logout")
-async def logout(request: Request, response: Response):
+async def logout(
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
     # Deliberately does not require a valid access token: an expired session must
     # still be able to clear its cookies. Idempotent by design.
     token = request.cookies.get(ACCESS_TOKEN_COOKIE)
@@ -236,8 +251,9 @@ async def logout(request: Request, response: Response):
         payload = decode_token(refresh, REFRESH_TOKEN_TYPE) if refresh else None
 
     if payload:
-        invalidate_user_token(payload["sub"])
-        invalidate_refresh_token(payload["sub"])
+        # Revocation is a per-user watermark in the database, so it survives a
+        # process restart and also invalidates tokens issued to other devices.
+        await revoke_user_tokens(db, payload["sub"])
 
     _clear_auth_cookies(response)
     return {"message": "Successfully logged out"}
@@ -311,5 +327,6 @@ async def reset_password(
 
     # Token is single-use and all existing sessions are invalidated.
     clear_password_reset_token(req.token)
-    invalidate_user_token(str(user.id))
+    await revoke_user_tokens(db, str(user.id))
+    await db.commit()
     return {"message": "Password has been reset. You can now log in."}

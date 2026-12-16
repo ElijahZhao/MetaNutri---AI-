@@ -7,7 +7,7 @@ from app.models.user import User
 from app.models.profile import UserProfile
 from app.schemas.user import UserResponse, UserProfileCreate, UserProfileResponse, ChangePasswordRequest
 from app.core.security import get_current_active_user, verify_password, get_password_hash
-from app.core.redis import invalidate_user_token, invalidate_refresh_token
+from app.services.token_store import revoke_user_tokens
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -34,8 +34,8 @@ async def change_password(
     await db.commit()
 
     # Revoke existing sessions so the new password is actually enforced.
-    invalidate_user_token(str(current_user.id))
-    invalidate_refresh_token(str(current_user.id))
+    await revoke_user_tokens(db, str(current_user.id))
+    await db.commit()
     return {"message": "Password updated successfully. Please log in again."}
 
 

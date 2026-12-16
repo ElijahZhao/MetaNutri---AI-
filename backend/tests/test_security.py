@@ -25,6 +25,8 @@ def test_access_token_roundtrip():
     payload = decode_token(token, ACCESS_TOKEN_TYPE)
     assert payload is not None
     assert payload["sub"] == "user-1"
+    # Revocation is compared against iat, so every token must carry one.
+    assert isinstance(payload["iat"], (int, float))
 
 
 def test_token_type_is_enforced():
