@@ -58,6 +58,8 @@ MetaNutri 采用三端分离的云原生架构。本文档说明**三者在生�
 | `PORT` | Render 自动注入（默认无） | Dockerfile 监听 `$PORT`，未设置则 8000 |
 
 > 令牌吊销与 refresh 会话存放在数据库表 `token_state` / `refresh_sessions`（由启动时的 `create_all` 创建）。升级到该版本后，旧的 refresh cookie 不再对应数据库会话，用户需要重新登录一次。
+>
+> 生产环境如果 `DATABASE_URL` 仍是默认的 SQLite，后端会拒绝启动；本地开发请保持 `APP_ENV=development`。
 
 ### 前端（Vercel → Project → Settings → Environment Variables）
 
