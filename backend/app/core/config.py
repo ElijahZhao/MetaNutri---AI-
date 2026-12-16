@@ -104,6 +104,13 @@ if settings.SECRET_KEY == _DEFAULT_SECRET_KEY:
             "Set a strong SECRET_KEY, or set APP_ENV=development for local work."
         )
 
+if settings.is_production and settings.DATABASE_URL.strip().startswith("sqlite"):
+    if os.getenv("ALLOW_SQLITE_IN_PRODUCTION", "").lower() != "1":
+        raise RuntimeError(
+            "Refusing to start in production with the default SQLite database. "
+            "Set DATABASE_URL to the managed PostgreSQL instance."
+        )
+
 if settings.COOKIE_SAMESITE.strip().lower() == "none":
     # SameSite=None removes the only CSRF defence this project has: there is no
     # CSRF token and no Origin/Referer check (see docs/AUDITS.md §3).

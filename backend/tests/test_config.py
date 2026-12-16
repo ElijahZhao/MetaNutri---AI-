@@ -54,3 +54,28 @@ def test_default_secret_fails_closed_in_production():
 
     assert result.returncode != 0
     assert "Refusing to start with the default SECRET_KEY" in result.stderr
+
+
+def test_default_sqlite_fails_closed_in_production():
+    env = os.environ.copy()
+    env.update(
+        {
+            "APP_ENV": "production",
+            "SECRET_KEY": "a-strong-test-secret-value",
+            "DATABASE_URL": "sqlite+aiosqlite:///./metanutri.db",
+        }
+    )
+    env.pop("ALLOW_DEFAULT_SECRET_KEY", None)
+    env.pop("ALLOW_SQLITE_IN_PRODUCTION", None)
+    env.pop("RENDER", None)
+
+    result = subprocess.run(
+        [sys.executable, "-c", "import app.core.config"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert "default SQLite database" in result.stderr
