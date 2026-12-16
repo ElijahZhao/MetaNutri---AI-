@@ -104,7 +104,8 @@ jobs:
 
       - name: Verify application imports
         env:
-          # Local default is fine for an import smoke test; production sets its own.
+          # Local defaults are fine for an import smoke test; production sets its own.
+          APP_ENV: development
           SECRET_KEY: ci-smoke-test-key
         run: python -c "from app.main import app; print('FastAPI app OK:', app.title)"
 
