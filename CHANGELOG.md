@@ -41,6 +41,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   requirements and runs it, instead of stopping at a compile check.
 - An end-to-end test for the dataset download flow — list, download, success
   toast — in `frontend/tests/e2e/smoke.spec.ts`.
+- Alembic migrations for the backend (`backend/alembic.ini`,
+  `backend/alembic/`, `versions/0001_baseline.py`). `backend/Dockerfile` and
+  `start.sh` apply them with `alembic upgrade head` before the app starts;
+  `create_all` on startup stays as a fallback.
+- Database-backed token invalidation: `token_state` holds a per-user
+  `revoked_before` watermark and `refresh_sessions` holds the SHA-256 hash of
+  every live refresh token (`backend/app/models/token.py`,
+  `backend/app/services/token_store.py`).
+- Backend tests for the session, health, export and rate-limit paths
+  (`backend/tests/test_auth_session.py`, `test_health.py`,
+  `test_export_stream.py`, `test_rate_limit.py`).
+- Dependency audits and migration checks in CI: `npm audit --audit-level=high`
+  for the frontend, `pip-audit` for `backend/` and `research/`, and
+  `alembic upgrade head` against SQLite in the backend job.
+- `frontend/src/app/session/clear/route.ts`, which clears the auth cookies when
+  the logout request cannot reach the backend.
 
 ### Fixed
 
@@ -91,6 +107,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dependency was swapped for the maintained `PyJWT==2.15.1`. `HS256` with a
   symmetric secret was already the only algorithm in use, so the change is
   behaviour-preserving and touches only `backend/app/core/security.py`.
+- Backend dependencies: `fastapi==0.168.1`, `starlette==1.10.0`,
+  `pydantic[email]==2.14.4`, `alembic==1.20.1`. `pip-audit` over
+  `requirements.txt` and `requirements-dev.txt` reports no known
+  vulnerabilities.
+- `APP_ENV` now defaults to `production`; in that mode the backend refuses to
+  start on the default `SECRET_KEY` or the default SQLite `DATABASE_URL`.
+- `/health` returns `503` with `{"status": "degraded", "database": "error"}` when
+  the database probe fails, and a production startup that cannot initialise the
+  database raises instead of logging and continuing.
+- Import uploads are read in 64 KiB chunks against a 5 MB cap, after a
+  `Content-Length` precheck; required fields are validated before insert and each
+  record is written in its own savepoint. CSV export streams rows with
+  `db.stream` and `yield_per=1000` instead of materialising the whole result.
+- The genomic, microbiome and metabolomics upload endpoints cap the request body
+  at 1000 records each.
+- Rate limiting resolves the client IP from `CF-Connecting-IP`, then
+  `X-Real-IP`, then the first `X-Forwarded-For` hop. Render appends to a
+  client-supplied `X-Forwarded-For`, so the leftmost value alone is not trusted
+  when the Cloudflare header is present.
+- Frontend: the logout request has a 5 s timeout and falls back to
+  `/session/clear`; token refresh has a 15 s timeout; timeout and network errors
+  are no longer retried. The alerts, microbiome, recommendation and metabolomics
+  views skip their analysis request when there is no data to send.
+- The production CSP no longer allows `unsafe-eval`, and adds
+  `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` and HSTS.
+  `script-src` keeps `'unsafe-inline'`, because a nonce-based policy in Next.js
+  would force every page to render dynamically.
+- `MetaNutri-Ai-RAG`: input capped at 200 characters and 20 questions per
+  session, an early return on empty retrieval, an explicit message when the API
+  key is missing, monotonic session ids, a `chroma.sqlite3` presence check,
+  injection guidance plus delimited context in the system prompt, and cross-chunk
+  filtering of Markdown images and external links. `requirements.in` /
+  `requirements.lock` pin 102 transitive dependencies and `runtime.txt` records
+  Python 3.12.
+- `MetaNutri-Ai-ppgr-predictor`: the devcontainer uses Python 3.12, the Streamlit
+  config sets `showErrorDetails = "none"`, the CORS/XSRF disable flags are gone,
+  and model loading is wrapped in `try/except`.
 
 ### Removed
 
@@ -157,6 +210,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exception text to the client (logged instead); and the TianChi mock downloader
   now restricts `dataset_id` to a filename-safe set and verifies the resolved
   path stays inside the target directory.
+- Logout, password change and password reset write the user's revocation
+  watermark in `token_state`, so every access token issued before that moment
+  stops working on its next request; `get_current_user` compares the token's
+  `iat` against the watermark. The state lives in the database, so a revocation
+  survives a restart.
+- Refresh tokens rotate on every use: the presented token must hash to the
+  `refresh_sessions` row, that row is replaced on success, and a token that has
+  already been rotated returns `401`.
+- The metabolomics upload endpoint no longer returns the driver's exception text.
+  The detail is logged server-side and the client receives a generic message.
 
 ## [1.0.0] - 2026-10-03
 
