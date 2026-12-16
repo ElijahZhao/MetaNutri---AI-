@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from typing import List, Optional
 from datetime import date
+import logging
 
 from app.core.security import get_current_active_user
 from app.models.user import User
@@ -10,6 +11,7 @@ from app.models.metabolomics import MetabolomicsData
 from app.db.session import get_db
 
 router = APIRouter(prefix="/api/metabolomics", tags=["metabolomics"])
+logger = logging.getLogger(__name__)
 
 
 class MetabolomicsDataCreate(BaseModel):
@@ -67,11 +69,11 @@ async def upload_metabolomics_data(
             sample_date=r.sample_date,
             created_at=str(r.created_at),
         ) for r in results]
-    except Exception as e:
-        # AsyncSession.rollback() is a coroutine: calling it without await left
-        # the coroutine un-run, so nothing was actually rolled back here.
+    except Exception:
+        # Keep driver/constraint details in the server log, not in the response.
         await db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Metabolomics analysis failed")
+        raise HTTPException(status_code=500, detail="Analysis failed. Please try again.")
 
 
 @router.get("/user", response_model=List[MetabolomicsDataResponse])

@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from pathlib import Path
 import json
+import logging
 
 from app.db.session import get_db
 from app.core.security import get_current_active_user
@@ -19,6 +20,7 @@ from app.ml.dataset_downloader import (
 )
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
+logger = logging.getLogger(__name__)
 DATA_DIR = Path(__file__).parent.parent.parent / "data"
 
 
@@ -129,8 +131,9 @@ async def download_dataset(
     try:
         download_methods[dataset_id]()
         return {"status": "success", "dataset": dataset_id}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
+    except Exception:
+        logger.exception("Dataset download failed: %s", dataset_id)
+        raise HTTPException(status_code=500, detail="Download failed. Please try again.")
 
 
 @router.post("/import/{dataset_id}")
