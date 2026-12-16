@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     DESCRIPTION: str = "Precision Nutrition Metabolic Digital Twin Platform"
 
+    # "development" allows local-only defaults (such as the built-in SECRET_KEY);
+    # every other value is treated as production. Render also forces production
+    # semantics via its RENDER environment variable.
+    APP_ENV: str = "production"
+
     DATABASE_URL: str = "sqlite+aiosqlite:///./metanutri.db"
     REDIS_URL: str = "redis://localhost:6379/0"
 
@@ -25,6 +30,18 @@ class Settings(BaseSettings):
         if not raw:
             return []
         return [o.strip() for o in raw.split(",") if o.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        """True unless this is an explicit local-development setup.
+
+        Render sets RENDER=true, so a service that forgets APP_ENV is still
+        treated as production rather than silently falling back to dev defaults.
+        """
+        return (
+            self.APP_ENV.strip().lower() != "development"
+            or os.getenv("RENDER", "").lower() in ("true", "1")
+        )
 
     @property
     def SQLALCHEMY_DATABASE_URL(self) -> str:
@@ -78,15 +95,14 @@ if settings.SECRET_KEY == _DEFAULT_SECRET_KEY:
         "Set a strong, unique SECRET_KEY environment variable in production "
         "to prevent token forgery."
     )
-    # Hard-fail in a real production deployment unless explicitly bypassed.
-    # Allows local dev/docker builds marked with ALLOW_DEFAULT_SECRET_KEY=1.
-    if os.getenv("ALLOW_DEFAULT_SECRET_KEY", "").lower() != "1":
-        primary_env = os.environ.get("RENDER", "").lower()
-        if primary_env in ("true", "1"):
-            raise RuntimeError(
-                "Refusing to start in production with the default SECRET_KEY. "
-                "Set a strong SECRET_KEY environment variable on Render."
-            )
+    # Fail closed everywhere except an explicit local-development setup. The
+    # previous guard only fired when RENDER was set, so any other production
+    # deployment (including docker-compose) silently accepted the public key.
+    if settings.is_production and os.getenv("ALLOW_DEFAULT_SECRET_KEY", "").lower() != "1":
+        raise RuntimeError(
+            "Refusing to start with the default SECRET_KEY. "
+            "Set a strong SECRET_KEY, or set APP_ENV=development for local work."
+        )
 
 if settings.COOKIE_SAMESITE.strip().lower() == "none":
     # SameSite=None removes the only CSRF defence this project has: there is no

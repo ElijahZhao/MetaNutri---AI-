@@ -1,5 +1,10 @@
 """Unit tests for app.core.config.Settings derived properties."""
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 from app.core.config import Settings
 
 
@@ -26,3 +31,26 @@ def test_postgres_scheme_alias_is_rewritten():
 def test_sqlite_url_is_left_alone():
     settings = Settings(DATABASE_URL="sqlite+aiosqlite:///./x.db")
     assert settings.SQLALCHEMY_DATABASE_URL == "sqlite+aiosqlite:///./x.db"
+
+
+def test_default_secret_fails_closed_in_production():
+    env = os.environ.copy()
+    env.update(
+        {
+            "APP_ENV": "production",
+            "SECRET_KEY": "super-secret-key-change-in-production",
+        }
+    )
+    env.pop("ALLOW_DEFAULT_SECRET_KEY", None)
+    env.pop("RENDER", None)
+
+    result = subprocess.run(
+        [sys.executable, "-c", "import app.core.config"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert "Refusing to start with the default SECRET_KEY" in result.stderr
