@@ -37,6 +37,95 @@ async def _read_limited(file: UploadFile, limit: int) -> bytes:
     return bytes(content)
 
 
+_EXPORT_FIELDS = {
+    "genomic": [
+        "gene_name",
+        "snp_id",
+        "genotype",
+        "effect_score",
+        "trait_description",
+        "created_at",
+    ],
+    "microbiome": [
+        "taxon_name",
+        "taxon_level",
+        "relative_abundance",
+        "health_score",
+        "created_at",
+    ],
+    "metabolomics": [
+        "metabolite_name",
+        "pathway_name",
+        "concentration",
+        "unit",
+        "z_score",
+        "significance",
+        "created_at",
+    ],
+}
+
+_EXPORT_MODELS = {
+    "genomic": GenomicData,
+    "microbiome": MicrobiomeData,
+    "metabolomics": MetabolomicsData,
+}
+
+
+def _export_row(data_type: str, record) -> dict:
+    if data_type == "genomic":
+        return {
+            "gene_name": record.gene_name,
+            "snp_id": record.snp_id,
+            "genotype": record.genotype,
+            "effect_score": float(record.effect_score) if record.effect_score else None,
+            "trait_description": record.trait_description,
+            "created_at": record.created_at.isoformat() if record.created_at else None,
+        }
+    if data_type == "microbiome":
+        return {
+            "taxon_name": record.taxon_name,
+            "taxon_level": record.taxon_level,
+            "relative_abundance": (
+                float(record.relative_abundance) if record.relative_abundance else None
+            ),
+            "health_score": float(record.health_score) if record.health_score else None,
+            "created_at": record.created_at.isoformat() if record.created_at else None,
+        }
+    return {
+        "metabolite_name": record.metabolite_name,
+        "pathway_name": record.pathway_name,
+        "concentration": float(record.concentration) if record.concentration else None,
+        "unit": record.unit,
+        "z_score": float(record.z_score) if record.z_score else None,
+        "significance": float(record.significance) if record.significance else None,
+        "created_at": record.created_at.isoformat() if record.created_at else None,
+    }
+
+
+async def _csv_stream(db: AsyncSession, data_type: str, user_id: str):
+    """Yield CSV rows incrementally instead of materialising the whole table."""
+    fields = _EXPORT_FIELDS[data_type]
+    model = _EXPORT_MODELS[data_type]
+    buffer = StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(fields)
+    yield buffer.getvalue()
+    buffer.seek(0)
+    buffer.truncate(0)
+
+    result = await db.stream(
+        select(model)
+        .where(model.user_id == user_id)
+        .execution_options(yield_per=1000)
+    )
+    async for record in result.scalars():
+        row = _export_row(data_type, record)
+        writer.writerow([row.get(field) for field in fields])
+        yield buffer.getvalue()
+        buffer.seek(0)
+        buffer.truncate(0)
+
+
 @router.post("/import/{data_type}")
 async def import_data(
     data_type: str,
@@ -159,6 +248,17 @@ async def export_data(
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db)
 ):
+    if data_type not in _EXPORT_MODELS:
+        raise HTTPException(status_code=400, detail=f"Unsupported data type: {data_type}")
+    if format == "csv":
+        return StreamingResponse(
+            _csv_stream(db, data_type, current_user.id),
+            media_type="text/csv",
+            headers={"Content-Disposition": f"attachment; filename={data_type}_export.csv"},
+        )
+    if format != "json":
+        raise HTTPException(status_code=400, detail="Unsupported format. Use csv or json.")
+
     if data_type == "genomic":
         result = await db.execute(
             select(GenomicData).where(GenomicData.user_id == current_user.id)
@@ -201,25 +301,11 @@ async def export_data(
     else:
         raise HTTPException(status_code=400, detail=f"Unsupported data type: {data_type}")
     
-    if format == "csv":
-        output = StringIO()
-        if data:
-            writer = csv.DictWriter(output, fieldnames=data[0].keys())
-            writer.writeheader()
-            writer.writerows(data)
-        return StreamingResponse(
-            iter([output.getvalue()]),
-            media_type="text/csv",
-            headers={"Content-Disposition": f"attachment; filename={data_type}_export.csv"}
-        )
-    elif format == "json":
-        return {
-            "data": data,
-            "count": len(data),
-            "exported_at": datetime.utcnow().isoformat(),
-        }
-    else:
-        raise HTTPException(status_code=400, detail="Unsupported format. Use csv or json.")
+    return {
+        "data": data,
+        "count": len(data),
+        "exported_at": datetime.utcnow().isoformat(),
+    }
 
 
 @router.get("/templates/{data_type}")
