@@ -18,7 +18,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/ElijahZhao/MetaNutri---AI-?style=for-the-badge&color=64748b)](https://github.com/ElijahZhao/MetaNutri---AI-/commits/main)
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://supabase.com/)
 [![XGBoost](https://img.shields.io/badge/XGBoost-3.4.1-EB6E4B?style=for-the-badge)](https://xgboost.readthedocs.io/)
@@ -37,7 +37,7 @@
 - **A full-stack platform, not a notebook.** Next.js 16 frontend, FastAPI backend and managed PostgreSQL, wired end to end: 43 business REST endpoints across 11 routers, httpOnly-cookie sessions, rate limiting, import/export, and ECharts dashboards.
 - **Honest boundaries by construction.** Live glucose, nutrient-absorption and risk outputs are deterministic rules; `feature_contributions` is a transparent proportional decomposition, **not** SHAP; the PyTorch prototypes are never loaded at runtime.
 - **Two published preprints (CC BY 4.0).** PPGR measurement reliability — [DOI `10.21203/rs.3.rs-11558064/v1`](https://doi.org/10.21203/rs.3.rs-11558064/v1) — and the NutriQA RAG benchmark — [DOI `10.21203/rs.3.rs-11565315/v1`](https://doi.org/10.21203/rs.3.rs-11565315/v1), both Research Square v1, 2 November 2026.
-- **Reproducible and gated.** `bash research/src/run_all.sh` regenerates data, results, figures and the PDF; CI runs frontend typecheck/lint/Vitest/Playwright, backend pytest plus an import smoke test, and research ruff plus pytest under a 90% coverage gate.
+- **Reproducible and gated.** `bash research/src/run_all.sh` regenerates data, results, figures and the PDF; CI runs frontend typecheck/lint/Vitest/Playwright, backend pytest plus an import smoke test, research ruff plus pytest under a 90% coverage gate, and dependency audits (`pip-audit`, `npm audit`) in all three stacks.
 
 ## 📸 Preview
 
@@ -69,7 +69,7 @@ Live PPGR demo (runs the frozen model): <https://metanutri-ai-ppgr-predictor.str
 
 ## 🚀 Quick start
 
-**Prerequisites:** Python ≥ 3.11, Node.js ≥ 20, npm (or pnpm), and PostgreSQL 16 via Docker or a Supabase project.
+**Prerequisites:** Python ≥ 3.11, Node.js ≥ 20, npm (or pnpm). PostgreSQL 16 via Docker or Supabase for the full stack; a local run falls back to SQLite.
 
 ```bash
 # 1. Clone
@@ -78,8 +78,9 @@ cd MetaNutri---AI-
 
 # 2. Backend
 cd backend
-cp .env.example .env          # fill in DATABASE_URL and SECRET_KEY
+cp .env.example .env          # APP_ENV=development is preset
 pip install -r requirements.txt
+python -m alembic upgrade head
 cd ..
 
 # 3. Frontend
@@ -98,6 +99,8 @@ cd frontend && npm run dev
 | Frontend | <http://localhost:3000> |
 | Backend API | <http://localhost:8000> |
 | Swagger / ReDoc | <http://localhost:8000/docs> · <http://localhost:8000/redoc> |
+
+`.env.example` ships a Supabase `DATABASE_URL` placeholder. For a local run with no database server, comment that line out: in development the backend falls back to `sqlite+aiosqlite:///./metanutri.db`, and `alembic upgrade head` creates the schema there. `./start.sh` applies the migrations and starts both services (`./start.sh --install` on a fresh checkout).
 
 **Docker (alternative):**
 
@@ -131,8 +134,10 @@ MetaNutri---AI-/
 │   │   ├── db/session.py             # SQLAlchemy async engine
 │   │   ├── ml/                       # deterministic explainer + local sample-data generator
 │   │   ├── models/ schemas/          # ORM models and Pydantic schemas
-│   │   ├── services/                 # seed data, import / export
+│   │   ├── services/                 # seed data, import / export, token store
 │   │   └── main.py                   # FastAPI entry point
+│   ├── alembic/                      # schema migrations (0001 baseline)
+│   ├── alembic.ini
 │   ├── data/                         # 8 curated reference datasets (JSON)
 │   ├── tests/                        # pytest suite
 │   ├── schema.sql                    # PostgreSQL DDL
@@ -140,7 +145,7 @@ MetaNutri---AI-/
 │   └── requirements.txt
 │
 ├── frontend/                         # Next.js 16 App Router
-│   ├── src/app/                      # (auth) and (app) route groups, SEO, OG images
+│   ├── src/app/                      # (auth) and (app) route groups, SEO, OG images, /session/clear
 │   ├── src/components/               # landing, dashboard, charts, backgrounds
 │   ├── src/lib/                      # api client, i18n, hooks, Zustand store
 │   ├── src/proxy.ts                  # edge auth guard
@@ -183,11 +188,13 @@ MetaNutri---AI-/
 
 | Technology | Version | Purpose |
 |---|---|---|
-| FastAPI | 0.115.0 | Async REST API |
+| FastAPI | 0.168.1 | Async REST API |
+| Starlette | 1.10.0 | ASGI toolkit, pinned with FastAPI |
 | Python | 3.11 | Runtime |
 | SQLAlchemy | 2.0.31 | Async ORM |
-| PostgreSQL | Supabase | Managed database |
-| Pydantic | 2.8.2 | Validation |
+| Alembic | 1.20.1 | Schema migrations |
+| PostgreSQL | Supabase | Managed database (SQLite locally) |
+| Pydantic | 2.14.4 | Validation |
 | PyJWT | 2.15.1 | Tokens in httpOnly cookies |
 | Passlib + bcrypt | 1.7.4 | Password hashing |
 | Redis | 5.0.7 | Optional cache / rate limiting, in-memory fallback |
@@ -201,7 +208,7 @@ MetaNutri---AI-/
 | SciPy / statsmodels | 1.18.1 / 0.15.0 | Statistics and mixed-effects model |
 | NumPy / pandas | 2.5.3 / 3.0.6 | Data handling |
 | Matplotlib | 3.11.2 | Report figures |
-| Streamlit | 1.65.0 | Interactive demo |
+| Streamlit | 1.68.0 | Interactive demo |
 | WeasyPrint | 70.0 | Technical-report PDF |
 | PyTorch | not pinned | Prototype code only; never loaded at runtime |
 
@@ -240,7 +247,7 @@ Different consumers, different runtimes. This repository is the source of truth;
 <details>
 <summary><strong>Can I run it without PostgreSQL or Redis?</strong></summary>
 
-Redis is optional (in-memory fallback). PostgreSQL is required for the platform; `docker-compose up -d` provisions it locally.
+Redis is optional (in-memory fallback). Locally the backend uses SQLite when `DATABASE_URL` is unset under `APP_ENV=development`; the Docker Compose stack and the production deployment use PostgreSQL.
 </details>
 
 ## 📝 Changelog
@@ -249,7 +256,7 @@ Full history: [`CHANGELOG.md`](CHANGELOG.md). Current release: **1.0.0** (2026-1
 
 | Version | Change |
 |---|---|
-| Unreleased | Ecosystem roles clarified in all READMEs; repository renames; two preprints added; Dependabot, ruff/test gates for `research/`; backend pytest suite |
+| Unreleased | Ecosystem roles clarified in all READMEs; repository renames; two preprints added; Dependabot, ruff/test gates for `research/`; backend pytest suite; database-backed token revocation; Alembic migrations; dependency upgrades |
 | 1.0.0 | Platform, research module, documentation and CI consolidated for public release |
 
 ## 🔬 Research details
@@ -309,7 +316,8 @@ A complete call path: log in → upload omics (`/api/genomic/upload`, `/api/micr
 | End-to-end | Playwright (Chromium) | `npm run test:e2e` |
 | Backend | pytest + httpx | `python -m pytest -q` |
 | Backend smoke | `compileall` + FastAPI import | `python -m compileall -q app` |
-| Research | ruff + pytest, 90% coverage gate | `ruff check .` · `pytest` |
+| Research | ruff + pytest, 90% coverage gate | `ruff check src app` · `pytest --cov` |
+| Dependency audit | `pip-audit` / `npm audit` | `pip-audit -r requirements.txt` (backend, research) · `npm audit --audit-level=high` (frontend) |
 
 All jobs run on every push and pull request via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 

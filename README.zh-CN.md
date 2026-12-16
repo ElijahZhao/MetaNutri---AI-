@@ -18,7 +18,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/ElijahZhao/MetaNutri---AI-?style=for-the-badge&color=64748b)](https://github.com/ElijahZhao/MetaNutri---AI-/commits/main)
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://supabase.com/)
 [![XGBoost](https://img.shields.io/badge/XGBoost-3.4.1-EB6E4B?style=for-the-badge)](https://xgboost.readthedocs.io/)
@@ -37,7 +37,7 @@
 - **完整全栈工程，而非笔记本演示。** Next.js 16 前端、FastAPI 后端与托管 PostgreSQL 端到端串联：11 个路由模块、43 个业务 REST 接口、httpOnly Cookie 会话、限流、导入导出与 ECharts 仪表盘。
 - **边界坦诚且可验证。** 线上的血糖、营养吸收与风险输出均为确定性规则；`feature_contributions` 是透明的比例分解，**不是** SHAP；PyTorch 原型在运行时从不加载。
 - **两篇已发表预印本（CC BY 4.0）。** PPGR 测量可靠性——[DOI `10.21203/rs.3.rs-11558064/v1`](https://doi.org/10.21203/rs.3.rs-11558064/v1)；NutriQA RAG 基准——[DOI `10.21203/rs.3.rs-11565315/v1`](https://doi.org/10.21203/rs.3.rs-11565315/v1)。均为 Research Square v1，2026 年 11 月 2 日。
-- **可复现且有门禁。** `bash research/src/run_all.sh` 重新生成数据、结果、图表与 PDF；CI 覆盖前端 typecheck/lint/Vitest/Playwright、后端 pytest 与导入冒烟测试、research ruff 与 90% 覆盖率门禁。
+- **可复现且有门禁。** `bash research/src/run_all.sh` 重新生成数据、结果、图表与 PDF；CI 覆盖前端 typecheck/lint/Vitest/Playwright、后端 pytest 与导入冒烟测试、research ruff 与 90% 覆盖率门禁，以及三套依赖审计（`pip-audit`、`npm audit`）。
 
 ## 📸 效果预览
 
@@ -69,7 +69,7 @@ PPGR 在线演示（运行冻结模型）：<https://metanutri-ai-ppgr-predictor
 
 ## 🚀 快速开始
 
-**前置条件：** Python ≥ 3.11、Node.js ≥ 20、npm（或 pnpm），以及 Docker 启动的 PostgreSQL 16 或一个 Supabase 项目。
+**前置条件：** Python ≥ 3.11、Node.js ≥ 20、npm（或 pnpm）。完整体验需要 Docker 启动的 PostgreSQL 16 或一个 Supabase 项目；本地单独跑可退回 SQLite。
 
 ```bash
 # 1. 克隆
@@ -78,8 +78,9 @@ cd MetaNutri---AI-
 
 # 2. 后端
 cd backend
-cp .env.example .env          # 填写 DATABASE_URL 与 SECRET_KEY
+cp .env.example .env          # 已预设 APP_ENV=development
 pip install -r requirements.txt
+python -m alembic upgrade head
 cd ..
 
 # 3. 前端
@@ -98,6 +99,8 @@ cd frontend && npm run dev
 | 前端 | <http://localhost:3000> |
 | 后端 API | <http://localhost:8000> |
 | Swagger / ReDoc | <http://localhost:8000/docs> · <http://localhost:8000/redoc> |
+
+`.env.example` 里的 `DATABASE_URL` 是 Supabase 占位值。本机不想起数据库时，把该行注释掉即可：开发模式下后端回退到 `sqlite+aiosqlite:///./metanutri.db`，`alembic upgrade head` 会在那里建表。也可以直接用 `./start.sh` 先跑迁移再起前后端（首次用 `./start.sh --install`）。
 
 **Docker（可选）：**
 
@@ -131,8 +134,10 @@ MetaNutri---AI-/
 │   │   ├── db/session.py             # SQLAlchemy 异步引擎
 │   │   ├── ml/                       # 确定性解释器 + 本地样例数据生成
 │   │   ├── models/ schemas/          # ORM 模型与 Pydantic Schema
-│   │   ├── services/                 # 种子数据、导入 / 导出
+│   │   ├── services/                 # 种子数据、导入 / 导出、令牌存储
 │   │   └── main.py                   # FastAPI 入口
+│   ├── alembic/                      # 数据库迁移（0001 基线）
+│   ├── alembic.ini
 │   ├── data/                         # 8 个精选参考数据集（JSON）
 │   ├── tests/                        # pytest 测试
 │   ├── schema.sql                    # PostgreSQL 建表语句
@@ -140,7 +145,7 @@ MetaNutri---AI-/
 │   └── requirements.txt
 │
 ├── frontend/                         # Next.js 16 App Router
-│   ├── src/app/                      # (auth) 与 (app) 路由组、SEO、OG 图
+│   ├── src/app/                      # (auth) 与 (app) 路由组、SEO、OG 图、/session/clear
 │   ├── src/components/               # 落地页、仪表盘、图表、背景组件
 │   ├── src/lib/                      # API 客户端、i18n、hooks、Zustand store
 │   ├── src/proxy.ts                  # 边缘鉴权守卫
@@ -183,11 +188,13 @@ MetaNutri---AI-/
 
 | 技术 | 版本 | 用途 |
 |---|---|---|
-| FastAPI | 0.115.0 | 异步 REST API |
+| FastAPI | 0.168.1 | 异步 REST API |
+| Starlette | 1.10.0 | ASGI 工具包，与 FastAPI 同步固定 |
 | Python | 3.11 | 运行时 |
 | SQLAlchemy | 2.0.31 | 异步 ORM |
-| PostgreSQL | Supabase | 托管数据库 |
-| Pydantic | 2.8.2 | 数据校验 |
+| Alembic | 1.20.1 | 数据库迁移 |
+| PostgreSQL | Supabase | 托管数据库（本地可用 SQLite） |
+| Pydantic | 2.14.4 | 数据校验 |
 | PyJWT | 2.15.1 | httpOnly Cookie 中的令牌 |
 | Passlib + bcrypt | 1.7.4 | 密码哈希 |
 | Redis | 5.0.7 | 可选缓存 / 限流，内存回退 |
@@ -201,7 +208,7 @@ MetaNutri---AI-/
 | SciPy / statsmodels | 1.18.1 / 0.15.0 | 统计与混合效应模型 |
 | NumPy / pandas | 2.5.3 / 3.0.6 | 数据处理 |
 | Matplotlib | 3.11.2 | 报告图表 |
-| Streamlit | 1.65.0 | 交互式演示 |
+| Streamlit | 1.68.0 | 交互式演示 |
 | WeasyPrint | 70.0 | 技术报告 PDF |
 | PyTorch | 未锁定 | 仅原型代码，运行时从不加载 |
 
@@ -240,7 +247,7 @@ MetaNutri---AI-/
 <details>
 <summary><strong>可以不用 PostgreSQL 或 Redis 吗？</strong></summary>
 
-Redis 可选（内存回退）。平台需要 PostgreSQL；本地可用 `docker-compose up -d` 启动。
+Redis 可选（内存回退）。本地在 `APP_ENV=development` 且未设 `DATABASE_URL` 时使用 SQLite；Docker Compose 与线上部署使用 PostgreSQL。
 </details>
 
 ## 📝 更新日志
@@ -249,7 +256,7 @@ Redis 可选（内存回退）。平台需要 PostgreSQL；本地可用 `docker-
 
 | 版本 | 变更 |
 |---|---|
-| Unreleased | 各 README 明确三仓角色；仓库更名；新增两篇预印本；Dependabot；`research/` 的 ruff 与测试门禁；后端 pytest 套件 |
+| Unreleased | 各 README 明确三仓角色；仓库更名；新增两篇预印本；Dependabot；`research/` 的 ruff 与测试门禁；后端 pytest 套件；令牌吊销落库；Alembic 迁移；依赖升级 |
 | 1.0.0 | 平台、研究模块、文档与 CI 面向公开发布完成整合 |
 
 ## 🔬 研究细节
@@ -309,7 +316,8 @@ Set-Cookie: metanutri_refresh=...; HttpOnly; SameSite=Lax
 | 端到端 | Playwright（Chromium） | `npm run test:e2e` |
 | 后端 | pytest + httpx | `python -m pytest -q` |
 | 后端冒烟 | `compileall` + FastAPI 导入 | `python -m compileall -q app` |
-| 研究 | ruff + pytest，90% 覆盖率门禁 | `ruff check .` · `pytest` |
+| 研究 | ruff + pytest，90% 覆盖率门禁 | `ruff check src app` · `pytest --cov` |
+| 依赖审计 | `pip-audit` / `npm audit` | `pip-audit -r requirements.txt`（后端、研究）· `npm audit --audit-level=high`（前端） |
 
 所有任务均由 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 在每次 push 与 pull request 时执行。
 
