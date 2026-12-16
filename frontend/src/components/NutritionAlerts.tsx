@@ -75,7 +75,7 @@ export default function NutritionAlerts() {
       )}
 
       <div className="space-y-3 max-h-80 overflow-y-auto">
-        {alerts.alerts.slice(0, 6).map((alert, i) => (
+        {(alerts.alerts ?? []).slice(0, 6).map((alert, i) => (
           <div key={i} className={`p-3 rounded-lg border ${getSeverityColor(alert.severity)}`}>
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
@@ -102,7 +102,7 @@ export default function NutritionAlerts() {
             </p>
             {alert.severity !== 'low' && (
               <div className="mt-2 flex flex-wrap gap-1">
-                {alert.suggestions.slice(0, 3).map((food, j) => (
+                {(alert.suggestions ?? []).slice(0, 3).map((food, j) => (
                   <span key={j} className="px-2 py-0.5 text-xs bg-white/70 rounded-full">
                     {food}
                   </span>
@@ -113,11 +113,11 @@ export default function NutritionAlerts() {
         ))}
       </div>
 
-      {alerts.top_priorities.length > 0 && (
+      {(alerts.top_priorities ?? []).length > 0 && (
         <div className="mt-4 pt-4 border-t border-slate-200">
           <h3 className="text-sm font-medium text-slate-700 mb-2">Top Priorities</h3>
           <div className="flex flex-wrap gap-2">
-            {alerts.top_priorities.map((priority, i) => (
+            {(alerts.top_priorities ?? []).map((priority, i) => (
               <span
                 key={i}
                 className="px-3 py-1 text-xs font-medium bg-red-100 text-red-700 rounded-full"

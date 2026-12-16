@@ -355,20 +355,20 @@ function MicrobiomeContent() {
               <div className="p-4 bg-slate-50 rounded-lg">
                 <p className="text-sm text-slate-500">{t.microbiome.topTaxa}</p>
                 <p className="text-sm font-medium text-slate-900">
-                  {analysis.top_taxa
+                  {(analysis.top_taxa ?? [])
                     .map((t) => String(t.name ?? ''))
                     .slice(0, 3)
                     .join(', ')}
                 </p>
               </div>
             </div>
-            {analysis.dietary_suggestions.length > 0 && (
+            {(analysis.dietary_suggestions ?? []).length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium text-slate-700 flex items-center gap-2">
                   <Leaf className="w-4 h-4 text-emerald-600" />
                   {t.microbiome.dietarySuggestions}
                 </h3>
-                {analysis.dietary_suggestions.map((s, i) => (
+                {(analysis.dietary_suggestions ?? []).map((s, i) => (
                   <div
                     key={i}
                     className="flex items-start gap-2 p-3 bg-emerald-50 rounded-lg text-sm text-emerald-800"

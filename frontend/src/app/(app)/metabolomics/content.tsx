@@ -61,8 +61,13 @@ function MetabolomicsContent() {
   };
 
   useEffect(() => {
-    fetchAnalysis();
-  }, []);
+    // Only analyse when there is data; mounting the page with an empty list
+    // used to trigger an expensive POST on every visit.
+    if (metabolomicsQuery.isSuccess && data.length > 0) {
+      fetchAnalysis();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metabolomicsQuery.isSuccess, data.length]);
 
   useEffect(() => {
     if (metabolomicsQuery.error) {
@@ -99,7 +104,6 @@ function MetabolomicsContent() {
         significance: '',
       });
       metabolomicsQuery.refetch();
-      fetchAnalysis();
     } catch (e) {
       console.error(e);
       toast.error((e as ApiErrorLike).userMessage || t.metabolomics.addFailed);
@@ -113,7 +117,6 @@ function MetabolomicsContent() {
       await metabolomicsAPI.delete(id);
       toast.success(t.metabolomics.deleteSuccess);
       metabolomicsQuery.refetch();
-      fetchAnalysis();
     } catch (e) {
       console.error(e);
       toast.error((e as ApiErrorLike).userMessage || t.metabolomics.deleteFailed);

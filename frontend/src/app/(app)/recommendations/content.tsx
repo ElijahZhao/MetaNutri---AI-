@@ -37,7 +37,7 @@ function RecommendationsContent() {
     setLoading(true);
     try {
       const res = await foodAPI.search(query);
-      setFoods(res.data.results);
+      setFoods(res.data.results ?? []);
     } catch (e) {
       console.error(e);
       toast.error((e as ApiErrorLike).userMessage || t.recommendations.searchFailed);
