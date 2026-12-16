@@ -133,6 +133,16 @@ Render 免费 Web Service 在 **约 15 分钟无请求后进入休眠**，下一
 >
 > 仓库中的 `.github/workflows/health-check.yml` 已降级为 **push / 手动触发的健康检查**（该仓库的 GitHub Actions 定时任务不可靠），**不再**承担定时保活职责；定时保活由 cron-job.org 负责。
 
+### 额度告警
+
+Render 免费档的带宽额度（5 GB/月）没有仓库级 API 可查，需要人工开启通知：
+
+- Render Dashboard → **Notifications**：开启服务暂停、部署失败和用量提醒邮件。
+- cron-job.org 的 `/health` 保活任务：开启失败通知；连续失败时能尽早发现后端不可用。
+- 每月初检查 **Billing → Bandwidth**，确认本月用量没有接近 5 GB。
+
+> 免费额度耗尽会暂停 workspace 下所有 Free 服务直到下个月，且不会自动恢复；这类通知不要静音。
+
 ---
 
 ## 7. 常见排障
