@@ -18,6 +18,14 @@ class _FakeUser:
     id = "test-user-id"
 
 
+class _FakeNested:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return False
+
+
 class _FakeSession:
     """Minimal stand-in for AsyncSession: records adds, commits are a no-op."""
 
@@ -26,6 +34,12 @@ class _FakeSession:
 
     def add(self, obj):
         self.added.append(obj)
+
+    def begin_nested(self):
+        return _FakeNested()
+
+    async def flush(self):
+        return None
 
     async def commit(self):
         return None
@@ -106,3 +120,16 @@ async def test_imports_genomic_csv(client):
     assert body["status"] == "success"
     assert body["imported"] == 1
     assert body["errors"] == 0
+
+
+async def test_missing_required_field_is_reported_not_500(client):
+    csv = b"snp_id,genotype\nrs9939609,AT\n"
+    response = await client.post(
+        "/api/import-export/import/genomic",
+        files={"file": ("data.csv", csv, "text/csv")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["imported"] == 0
+    assert body["errors"] == 1
+    assert "missing required field" in body["error_details"][0]["error"]

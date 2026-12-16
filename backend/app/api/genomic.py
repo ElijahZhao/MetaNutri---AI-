@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from typing import List
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/genomic", tags=["genomic"])
 
 @router.post("/upload", response_model=List[GenomicDataResponse], status_code=201)
 async def upload_genomic(
-    data_list: List[GenomicDataCreate],
+    data_list: List[GenomicDataCreate] = Body(..., max_length=1000),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):

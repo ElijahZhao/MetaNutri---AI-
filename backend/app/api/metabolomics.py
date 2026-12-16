@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 from typing import List, Optional
@@ -36,7 +36,7 @@ class MetabolomicsDataResponse(BaseModel):
 
 @router.post("/upload", response_model=List[MetabolomicsDataResponse])
 async def upload_metabolomics_data(
-    data: List[MetabolomicsDataCreate],
+    data: List[MetabolomicsDataCreate] = Body(..., max_length=1000),
     current_user: User = Depends(get_current_active_user),
     db=Depends(get_db)
 ):

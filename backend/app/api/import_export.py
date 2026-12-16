@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -19,26 +19,50 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/import-export", tags=["import-export"])
 
+_MAX_IMPORT_BYTES = 5 * 1024 * 1024
+_REQUIRED_FIELDS = {
+    "genomic": ("gene_name",),
+    "microbiome": ("taxon_name",),
+    "metabolomics": ("metabolite_name",),
+}
+
+
+async def _read_limited(file: UploadFile, limit: int) -> bytes:
+    """Read an upload in chunks so an oversized body never fills memory."""
+    content = bytearray()
+    while chunk := await file.read(64 * 1024):
+        if len(content) + len(chunk) > limit:
+            raise HTTPException(status_code=413, detail="File too large (max 5 MB)")
+        content.extend(chunk)
+    return bytes(content)
+
 
 @router.post("/import/{data_type}")
 async def import_data(
     data_type: str,
+    request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db)
 ):
-    content = await file.read()
-
-    if len(content) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="File too large (max 5 MB)")
+    # Validate the data type and filename up front. The type used to be checked
+    # inside the per-record loop, where the broad `except Exception` swallowed the
+    # HTTPException, so an unsupported type returned 200 with every record listed
+    # as an error.
+    if data_type not in ("genomic", "microbiome", "metabolomics"):
+        raise HTTPException(status_code=400, detail=f"Unsupported data type: {data_type}")
     if not file.filename or "." not in file.filename:
         raise HTTPException(status_code=400, detail="File must have a .csv or .json extension")
 
-    # Validate the data type up front. It used to be checked inside the per-record
-    # loop, where the broad `except Exception` swallowed the HTTPException, so an
-    # unsupported type returned 200 with every record listed as an error.
-    if data_type not in ("genomic", "microbiome", "metabolomics"):
-        raise HTTPException(status_code=400, detail=f"Unsupported data type: {data_type}")
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > _MAX_IMPORT_BYTES + 64 * 1024:
+                raise HTTPException(status_code=413, detail="File too large (max 5 MB)")
+        except ValueError:
+            pass
+
+    content = await _read_limited(file, _MAX_IMPORT_BYTES)
 
     if file.filename.endswith('.csv'):
         try:
@@ -63,39 +87,54 @@ async def import_data(
 
     imported = 0
     errors = []
-    
+    required_fields = _REQUIRED_FIELDS[data_type]
+
     for record in data:
+        missing = [
+            field for field in required_fields if not str(record.get(field) or "").strip()
+        ]
+        if missing:
+            errors.append(
+                {"record": record, "error": f"missing required field: {missing[0]}"}
+            )
+            continue
+
         try:
-            if data_type == "genomic":
-                genomic = GenomicData(
-                    user_id=current_user.id,
-                    gene_name=record.get("gene_name"),
-                    snp_id=record.get("snp_id"),
-                    genotype=record.get("genotype"),
-                    effect_score=_bounded(record.get("effect_score", 0), -1, 1, 0),
-                    trait_description=record.get("trait_description"),
-                )
-                db.add(genomic)
-            elif data_type == "microbiome":
-                microbiome = MicrobiomeData(
-                    user_id=current_user.id,
-                    taxon_level=record.get("taxon_level", "genus"),
-                    taxon_name=record.get("taxon_name"),
-                    relative_abundance=_bounded(record.get("relative_abundance", 0), 0, 1, 0),
-                    health_score=_bounded(record.get("health_score", 0.5), 0, 1, 0.5),
-                )
-                db.add(microbiome)
-            elif data_type == "metabolomics":
-                metabolomics = MetabolomicsData(
-                    user_id=current_user.id,
-                    metabolite_name=record.get("metabolite_name"),
-                    pathway_name=record.get("pathway_name"),
-                    concentration=_bounded(record.get("concentration", 0), 0, 1e9, 0),
-                    unit=record.get("unit", "μM"),
-                    z_score=_bounded(record.get("z_score", 0), -100, 100, 0),
-                    significance=_bounded(record.get("significance", 0.05), 0, 1, 0.05),
-                )
-                db.add(metabolomics)
+            # A savepoint keeps one bad row from aborting the whole batch; without
+            # it, a NOT NULL violation only surfaces at the final commit and the
+            # endpoint returns 500 instead of reporting per-record errors.
+            async with db.begin_nested():
+                if data_type == "genomic":
+                    genomic = GenomicData(
+                        user_id=current_user.id,
+                        gene_name=record.get("gene_name"),
+                        snp_id=record.get("snp_id"),
+                        genotype=record.get("genotype"),
+                        effect_score=_bounded(record.get("effect_score", 0), -1, 1, 0),
+                        trait_description=record.get("trait_description"),
+                    )
+                    db.add(genomic)
+                elif data_type == "microbiome":
+                    microbiome = MicrobiomeData(
+                        user_id=current_user.id,
+                        taxon_level=record.get("taxon_level", "genus"),
+                        taxon_name=record.get("taxon_name"),
+                        relative_abundance=_bounded(record.get("relative_abundance", 0), 0, 1, 0),
+                        health_score=_bounded(record.get("health_score", 0.5), 0, 1, 0.5),
+                    )
+                    db.add(microbiome)
+                elif data_type == "metabolomics":
+                    metabolomics = MetabolomicsData(
+                        user_id=current_user.id,
+                        metabolite_name=record.get("metabolite_name"),
+                        pathway_name=record.get("pathway_name"),
+                        concentration=_bounded(record.get("concentration", 0), 0, 1e9, 0),
+                        unit=record.get("unit", "μM"),
+                        z_score=_bounded(record.get("z_score", 0), -100, 100, 0),
+                        significance=_bounded(record.get("significance", 0.05), 0, 1, 0.05),
+                    )
+                    db.add(metabolomics)
+                await db.flush()
             imported += 1
         except Exception:
             # Don't echo raw exception text (it can contain DB internals) to the
