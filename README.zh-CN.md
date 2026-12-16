@@ -33,11 +33,10 @@
 
 ## ✨ 核心亮点
 
-- **基于真实开放数据的真实机器学习。** [`research/`](research/) 在 CGMacros（45 人）上训练 XGBoost，并严格按留一受试者（LOPO）评估：早餐 AUC *r* = 0.890、iAUC *r* = 0.655，复现了已发表的基线。代码在 [`research/src/`](research/src/)，结果 CSV 在 [`research/experiments/`](research/experiments/)，21 页技术报告在 [`research/reports/`](research/reports/)。
-- **完整全栈工程，而非笔记本演示。** Next.js 16 前端、FastAPI 后端与托管 PostgreSQL 端到端串联：11 个路由模块、43 个业务 REST 接口、httpOnly Cookie 会话、限流、导入导出与 ECharts 仪表盘。
-- **边界坦诚且可验证。** 线上的血糖、营养吸收与风险输出均为确定性规则；`feature_contributions` 是透明的比例分解，**不是** SHAP；PyTorch 原型在运行时从不加载。
-- **两篇已发表预印本（CC BY 4.0）。** PPGR 测量可靠性——[DOI `10.21203/rs.3.rs-11558064/v1`](https://doi.org/10.21203/rs.3.rs-11558064/v1)；NutriQA RAG 基准——[DOI `10.21203/rs.3.rs-11565315/v1`](https://doi.org/10.21203/rs.3.rs-11565315/v1)。均为 Research Square v1，2026 年 11 月 2 日。
-- **可复现且有门禁。** `bash research/src/run_all.sh` 重新生成数据、结果、图表与 PDF；CI 覆盖前端 typecheck/lint/Vitest/Playwright、后端 pytest 与导入冒烟测试、research ruff 与 90% 覆盖率门禁，以及三套依赖审计（`pip-audit`、`npm audit`）。
+- [`research/`](research/) 在 CGMacros（45 人）上训练 XGBoost，按留一受试者验证。早餐 AUC *r* = 0.890、iAUC *r* = 0.655，与原文的约 0.89 / 0.64 对得上；扩展到午餐、晚餐与加餐后为 0.838 / 0.451。代码在 [`research/src/`](research/src/)，数字在 [`research/experiments/`](research/experiments/)，21 页报告在 [`research/reports/`](research/reports/)。
+- 平台部分是 Next.js 16 前端、FastAPI 后端与托管 PostgreSQL：11 个路由模块共 43 个业务接口，httpOnly Cookie 会话、限流、导入导出与 ECharts 仪表盘。
+- 线上的血糖、营养吸收与风险数值来自规则，不是模型输出。`feature_contributions` 是比例分解，不是 SHAP；`research/prototypes/` 下的 PyTorch 原型运行时从不加载。
+- 两篇预印本已按 CC BY 4.0 发表：PPGR 测量可靠性（[DOI `10.21203/rs.3.rs-11558064/v1`](https://doi.org/10.21203/rs.3.rs-11558064/v1)）与 NutriQA 基准（[DOI `10.21203/rs.3.rs-11565315/v1`](https://doi.org/10.21203/rs.3.rs-11565315/v1)），均为 Research Square v1，2026 年 11 月 2 日。
 
 ## 📸 效果预览
 

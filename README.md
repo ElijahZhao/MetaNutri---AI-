@@ -33,11 +33,10 @@
 
 ## ✨ Key highlights
 
-- **Real machine learning on real open data.** [`research/`](research/) trains XGBoost on CGMacros (45 subjects) and evaluates strictly leave-one-subject-out: breakfast AUC *r* = 0.890 and iAUC *r* = 0.655, reproducing the published baseline. Code in [`research/src/`](research/src/), result CSVs in [`research/experiments/`](research/experiments/), a 21-page technical report in [`research/reports/`](research/reports/).
-- **A full-stack platform, not a notebook.** Next.js 16 frontend, FastAPI backend and managed PostgreSQL, wired end to end: 43 business REST endpoints across 11 routers, httpOnly-cookie sessions, rate limiting, import/export, and ECharts dashboards.
-- **Honest boundaries by construction.** Live glucose, nutrient-absorption and risk outputs are deterministic rules; `feature_contributions` is a transparent proportional decomposition, **not** SHAP; the PyTorch prototypes are never loaded at runtime.
-- **Two published preprints (CC BY 4.0).** PPGR measurement reliability — [DOI `10.21203/rs.3.rs-11558064/v1`](https://doi.org/10.21203/rs.3.rs-11558064/v1) — and the NutriQA RAG benchmark — [DOI `10.21203/rs.3.rs-11565315/v1`](https://doi.org/10.21203/rs.3.rs-11565315/v1), both Research Square v1, 2 November 2026.
-- **Reproducible and gated.** `bash research/src/run_all.sh` regenerates data, results, figures and the PDF; CI runs frontend typecheck/lint/Vitest/Playwright, backend pytest plus an import smoke test, research ruff plus pytest under a 90% coverage gate, and dependency audits (`pip-audit`, `npm audit`) in all three stacks.
+- [`research/`](research/) trains XGBoost on CGMacros (45 subjects) and validates leave-one-subject-out. Breakfast comes out at AUC *r* = 0.890 and iAUC *r* = 0.655 against the paper's ≈0.89 and ≈0.64; extending to lunch, dinner and snacks gives 0.838 and 0.451. Code is in [`research/src/`](research/src/), the numbers in [`research/experiments/`](research/experiments/), the 21-page write-up in [`research/reports/`](research/reports/).
+- The platform behind it is a Next.js 16 frontend, a FastAPI backend and managed PostgreSQL: 43 business endpoints over 11 routers, httpOnly-cookie sessions, rate limiting, import/export, and ECharts dashboards.
+- Live glucose, nutrient-absorption and risk figures come from rules, not from a model. `feature_contributions` is a proportional decomposition rather than SHAP, and the PyTorch prototypes under `research/prototypes/` are never loaded at runtime.
+- Two preprints are out under CC BY 4.0: PPGR measurement reliability ([DOI `10.21203/rs.3.rs-11558064/v1`](https://doi.org/10.21203/rs.3.rs-11558064/v1)) and the NutriQA benchmark ([DOI `10.21203/rs.3.rs-11565315/v1`](https://doi.org/10.21203/rs.3.rs-11565315/v1)), both Research Square v1, 2 November 2026.
 
 ## 📸 Preview
 
