@@ -29,7 +29,7 @@
 
 </div>
 
-> **定位。** 线上平台提供的是**确定性的规则分析**。真正的机器学习位于独立、可复现的 `research/` 模块与两个兄弟仓库中，并未接入线上 API。
+> 线上平台提供的是规则分析。训练好的模型在 `research/` 与两个兄弟仓库里，都没有接入线上 API。
 
 ## ✨ 核心亮点
 
@@ -99,7 +99,9 @@ cd frontend && npm run dev
 | 后端 API | <http://localhost:8000> |
 | Swagger / ReDoc | <http://localhost:8000/docs> · <http://localhost:8000/redoc> |
 
-`.env.example` 里的 `DATABASE_URL` 是 Supabase 占位值。本机不想起数据库时，把该行注释掉即可：开发模式下后端回退到 `sqlite+aiosqlite:///./metanutri.db`，`alembic upgrade head` 会在那里建表。也可以直接用 `./start.sh` 先跑迁移再起前后端（首次用 `./start.sh --install`）。
+`.env.example` 里的 `DATABASE_URL` 是 Supabase 占位值。本机不想起数据库时，把该行注释掉即可：开发模式下后端回退到 `sqlite+aiosqlite:///./metanutri.db`，`alembic upgrade head` 会在那里建表。
+
+也可以直接用 `./start.sh` 先跑迁移再起前后端；首次使用 `./start.sh --install`。
 
 **Docker（可选）：**
 
@@ -118,7 +120,7 @@ pip install -r requirements.txt
 bash src/run_all.sh        # 下载 CGMacros（约 627 MB）→ 构建数据集 → LOPO 评估 → 写出 experiments/ 与 reports/
 ```
 
-CGMacros 数据集约 627 MB，**从不提交**——见 [`research/data/README.md`](research/data/README.md)。
+CGMacros 数据集约 627 MB，从不提交；见 [`research/data/README.md`](research/data/README.md)。
 
 ## 📁 目录结构
 
@@ -216,19 +218,13 @@ MetaNutri---AI-/
 <details>
 <summary><strong>这是医疗器械吗？</strong></summary>
 
-不是。本项目仅用于演示与作品集展示，任何内容都不构成医疗建议。
+不是。这是一个演示项目，任何内容都不构成医疗建议。
 </details>
 
 <details>
-<summary><strong>线上 API 返回的是训练模型的预测吗？</strong></summary>
+<summary><strong>线上接口用的是训练好的模型吗？</strong></summary>
 
-不是。血糖、营养吸收与风险输出均为确定性规则。`feature_contributions` 是透明的比例分解，不是 SHAP。
-</details>
-
-<details>
-<summary><strong>真正的机器学习在哪里？</strong></summary>
-
-在 [`research/`](research/)——基于真实开放数据、按留一受试者评估的可复现 PPGR 管线；以及两个兄弟仓库。见[研究细节](#-研究细节)。
+不是。血糖、营养吸收与风险数值由规则算出；`feature_contributions` 是比例分解，不是 SHAP；PyTorch 原型运行时从不加载。XGBoost 模型服务于 PPGR 演示，不在 `/api/predict` 后面。
 </details>
 
 <details>
@@ -240,13 +236,13 @@ MetaNutri---AI-/
 <details>
 <summary><strong>如何复现论文数字？</strong></summary>
 
-`cd research && bash src/run_all.sh` 会重新生成全部 CSV、图表与 PDF。CGMacros 下载约 627 MB，且不提交进仓库。本 README 中所有数字均来自 `research/experiments/*.csv`。
+`cd research && bash src/run_all.sh` 会重新生成全部 CSV、图表与 PDF。CGMacros 下载约 627 MB，不提交进仓库；本 README 的数字都来自 `research/experiments/*.csv`。
 </details>
 
 <details>
 <summary><strong>可以不用 PostgreSQL 或 Redis 吗？</strong></summary>
 
-Redis 可选（内存回退）。本地在 `APP_ENV=development` 且未设 `DATABASE_URL` 时使用 SQLite；Docker Compose 与线上部署使用 PostgreSQL。
+Redis 可选，没有它时限流计数回退到进程内字典。本地在 `APP_ENV=development` 且未设 `DATABASE_URL` 时使用 SQLite；Docker Compose 与线上部署使用 PostgreSQL。
 </details>
 
 ## 📝 更新日志
@@ -264,18 +260,18 @@ Redis 可选（内存回退）。本地在 `APP_ENV=development` 且未设 `DATA
 
 | 阶段 | 主要结果 |
 |---|---|
-| 复现已发表基线——CGMacros，早餐，LOPO | AUC *r* = 0.890 · iAUC *r* = 0.655（论文约 0.89 / 0.64） |
-| 扩展到全部餐型——1,699 餐中的 1,557 餐，45 人（剔除 142 个 iAUC 非正样本） | AUC *r* = 0.838 · iAUC *r* = 0.451 |
-| 冻结模型迁移到独立队列——BIG IDEAs，16 人，656 餐，Dexcom G6 | AUC *r* = 0.569；iAUC / 峰值 *r* ≈ 0.22 → 域偏移 |
+| 复现已发表基线（CGMacros，早餐，LOPO） | AUC *r* = 0.890 · iAUC *r* = 0.655（论文约 0.89 / 0.64） |
+| 扩展到全部餐型（1,699 餐中的 1,557 餐，45 人；剔除 142 个 iAUC 非正样本） | AUC *r* = 0.838 · iAUC *r* = 0.451 |
+| 冻结模型迁移到独立队列（BIG IDEAs，16 人，656 餐，Dexcom G6） | AUC *r* = 0.569；iAUC / 峰值 *r* ≈ 0.22 → 域偏移 |
 | 超越点估计 | 保形区间 · 组内/组间分解 · 受试者随机截距混合效应模型 |
 
-- **方法：** 严格留一受试者；XGBoost 与均值预测器、两个仅宏量营养素的 Ridge 基线对比。
-- **产物：** [21 页报告](research/reports/technical_report.pdf) · [复现管线](research/src/) · [结果 CSV](research/experiments/) · [图表](research/reports/figures/)。
-- **溯源：** 所有数字由 `research/experiments/*.csv` 重新生成，且必须与技术报告一致。仓库快照固定在标签 [`v1.0.0`](https://github.com/ElijahZhao/MetaNutri---AI-/tree/v1.0.0)。
+验证严格按留一受试者进行，XGBoost 与均值预测器、两个仅宏量营养素的 Ridge 基线对比。产物是[21 页报告](research/reports/technical_report.pdf)、[复现管线](research/src/)、[结果 CSV](research/experiments/)与[图表](research/reports/figures/)。
+
+上面每个数字都由 `research/experiments/*.csv` 重新生成，并且必须与技术报告一致。仓库快照固定在标签 [`v1.0.0`](https://github.com/ElijahZhao/MetaNutri---AI-/tree/v1.0.0)。
 
 ## 🧩 仓库关系
 
-三个独立的 GitHub 仓库，刻意**不**通过 git 关联——没有 submodule，也没有 subtree。
+三个独立的 GitHub 仓库，不通过 git 关联：没有 submodule，也没有 subtree。
 
 | | 本仓库 | [`MetaNutri-Ai-ppgr-predictor`](https://github.com/ElijahZhao/MetaNutri-Ai-ppgr-predictor) | [`MetaNutri-Ai-RAG`](https://github.com/ElijahZhao/MetaNutri-Ai-RAG) |
 |---|---|---|---|
@@ -283,7 +279,7 @@ Redis 可选（内存回退）。本地在 `APP_ENV=development` 且未设 `DATA
 | **在线** | <https://meta-nutri-ai.vercel.app> | <https://metanutri-ai-ppgr-predictor.streamlit.app> | <https://metanutri-ai-rag-question-answering.streamlit.app> |
 | **角色** | 事实来源 | 单向再生成副本 | 独立研究仓库 |
 
-**数据流是单向的：** 本仓库 → `MetaNutri-Ai-ppgr-predictor`。演示仓只保留精选子集（`app.py`、`inference.py`、`model/*.json`、`assets/`、`src/`、`reports/`、`experiments/`），不从平台导入任何代码。若两者不一致，以本仓库为准。RAG 仓库并非从本仓库导出：它拥有自己的数据管线、检索栈、评测套件与论文。
+数据流是单向的。一切从本仓库流向 `MetaNutri-Ai-ppgr-predictor`；演示仓只保留精选子集（`app.py`、`inference.py`、`model/*.json`、`assets/`、`src/`、`reports/`、`experiments/`），不从平台导入任何代码。若两者不一致，以本仓库为准。RAG 仓库并非从本仓库导出：它拥有自己的数据管线、检索栈、评测套件与论文。
 
 ## 🔌 API 与 AI/ML
 
@@ -332,10 +328,7 @@ Set-Cookie: metanutri_refresh=...; HttpOnly; SameSite=Lax
 
 **MetaNutri** 将基因组、微生物组与代谢组数据整合为个性化营养视图。
 
-- **线上运行的内容：** 认证、数据库 CRUD、食物搜索、导入导出，以及血糖、营养吸收与风险的确定性启发式估算——仅作示意。
-- **研究脚手架（不在线上）：** `research/prototypes/` 未在真实数据上训练，运行时从不加载。
-- **真实 AI 所在：** [`research/`](research/) 与两个兄弟仓库，独立部署。
-- **不是医疗器械。** 这里没有任何医疗建议；切勿用于临床决策。
+认证、数据库 CRUD、食物搜索与导入导出在线上运行，旁边的血糖、营养吸收与风险数值是按规则算的示意值。`research/prototypes/` 未在真实数据上训练，运行时从不加载。模型本身在 [`research/`](research/) 与两个兄弟仓库里，各自独立部署。这里没有医疗建议，也不能用于临床决策。
 
 | 问题 | 应对 |
 |---|---|
@@ -345,18 +338,18 @@ Set-Cookie: metanutri_refresh=...; HttpOnly; SameSite=Lax
 | "黑箱" AI | 透明的规则打分暴露贡献因素 |
 | 被动医疗 | 早期营养缺乏检测与风险提醒 |
 
-**内置数据集是精选样例，并非第三方数据转储。** "下载"接口只是重新生成本地样例文件；天池客户端返回模拟占位清单。详见[研究路线与边界](docs/ROADMAP.md)。
+内置数据集是精选样例，不是第三方数据转储："下载"接口只是重新生成本地样例文件，天池客户端返回模拟占位清单。详见[研究路线与边界](docs/ROADMAP.md)。
 
-**开发说明。** AI 编程工具在脚手架、重构与文档方面提供了辅助。架构、产品决策与最终审查均由作者完成；生成内容经复核与改写后才合并。
+AI 编程工具在脚手架、重构与文档方面提供了辅助。架构、产品决策与最终审查由我完成；生成内容经复核与改写后才合并。
 
 ## 📚 文档
 
-- [API.md](docs/API.md)——接口与认证
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md)——服务、数据流与同源代理
-- [DATASETS.md](docs/DATASETS.md)——8 个精选数据集与来源
-- [DEPLOYMENT.md](docs/DEPLOYMENT.md)——云端部署
-- [ROADMAP.md](docs/ROADMAP.md)——研究路线与边界
-- [PROJECT-NOTES.md](docs/PROJECT-NOTES.md)——平台与研究模块为何分开
+- [API.md](docs/API.md)：接口与认证
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md)：服务、数据流与同源代理
+- [DATASETS.md](docs/DATASETS.md)：8 个精选数据集与来源
+- [DEPLOYMENT.md](docs/DEPLOYMENT.md)：云端部署
+- [ROADMAP.md](docs/ROADMAP.md)：研究路线与边界
+- [PROJECT-NOTES.md](docs/PROJECT-NOTES.md)：平台与研究模块为何分开
 
 ## 🤝 参与贡献
 
@@ -372,7 +365,7 @@ Set-Cookie: metanutri_refresh=...; HttpOnly; SameSite=Lax
 
 ## 📄 许可证
 
-MIT——见 [LICENSE](LICENSE)。如使用本项目，请通过 [`CITATION.cff`](CITATION.cff) 引用。
+MIT。见 [LICENSE](LICENSE)。如使用本项目，请通过 [`CITATION.cff`](CITATION.cff) 引用。
 
 ## 📮 联系方式
 

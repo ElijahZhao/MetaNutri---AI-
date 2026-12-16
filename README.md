@@ -29,7 +29,7 @@
 
 </div>
 
-> **Positioning.** The deployed platform serves **deterministic, rule-based analytics**. The genuine machine learning lives in an independent, reproducible `research/` module and in two sibling repositories — it is not wired into the live API.
+> The deployed platform serves rule-based analytics. The trained models live in `research/` and in two sibling repositories; none of them is wired into the live API.
 
 ## ✨ Key highlights
 
@@ -99,7 +99,9 @@ cd frontend && npm run dev
 | Backend API | <http://localhost:8000> |
 | Swagger / ReDoc | <http://localhost:8000/docs> · <http://localhost:8000/redoc> |
 
-`.env.example` ships a Supabase `DATABASE_URL` placeholder. For a local run with no database server, comment that line out: in development the backend falls back to `sqlite+aiosqlite:///./metanutri.db`, and `alembic upgrade head` creates the schema there. `./start.sh` applies the migrations and starts both services (`./start.sh --install` on a fresh checkout).
+`.env.example` ships a Supabase `DATABASE_URL` placeholder. For a local run with no database server, comment that line out: in development the backend falls back to `sqlite+aiosqlite:///./metanutri.db`, and `alembic upgrade head` creates the schema there.
+
+`./start.sh` applies the migrations and starts both services; use `./start.sh --install` on a fresh checkout.
 
 **Docker (alternative):**
 
@@ -118,7 +120,7 @@ pip install -r requirements.txt
 bash src/run_all.sh        # downloads CGMacros (~627 MB), builds the dataset, runs LOPO, writes experiments/ + reports/
 ```
 
-The CGMacros dataset is ~627 MB and is never committed — see [`research/data/README.md`](research/data/README.md).
+The CGMacros dataset is ~627 MB and is never committed; see [`research/data/README.md`](research/data/README.md).
 
 ## 📁 Project structure
 
@@ -216,19 +218,13 @@ MetaNutri---AI-/
 <details>
 <summary><strong>Is any of this a medical device?</strong></summary>
 
-No. Everything here is for demonstration and portfolio purposes, and none of it is medical advice.
+No. It is a demonstration project, and nothing here is medical advice.
 </details>
 
 <details>
-<summary><strong>Do the live API endpoints return trained-model predictions?</strong></summary>
+<summary><strong>Do the live endpoints use the trained model?</strong></summary>
 
-No. Glucose, nutrient-absorption and risk outputs are deterministic rules. The `feature_contributions` field is a transparent proportional decomposition, not SHAP.
-</details>
-
-<details>
-<summary><strong>Where is the real machine learning?</strong></summary>
-
-In [`research/`](research/) — a reproducible PPGR pipeline trained on real open data and evaluated leave-one-subject-out, and in the two sibling repositories. See [Research details](#-research-details).
+No. Glucose, nutrient-absorption and risk values are produced by rules. `feature_contributions` is a proportional decomposition rather than SHAP, and the PyTorch prototypes are never loaded. The XGBoost model serves the PPGR demo, not `/api/predict`.
 </details>
 
 <details>
@@ -240,13 +236,13 @@ Different consumers, different runtimes. This repository is the source of truth;
 <details>
 <summary><strong>How do I reproduce the paper numbers?</strong></summary>
 
-`cd research && bash src/run_all.sh` regenerates every CSV, figure and the PDF. The CGMacros download is ~627 MB and is not committed. Every number in this README comes from `research/experiments/*.csv`.
+`cd research && bash src/run_all.sh` regenerates every CSV, figure and the PDF. The CGMacros download is ~627 MB and is not committed; every number in this README comes from `research/experiments/*.csv`.
 </details>
 
 <details>
 <summary><strong>Can I run it without PostgreSQL or Redis?</strong></summary>
 
-Redis is optional (in-memory fallback). Locally the backend uses SQLite when `DATABASE_URL` is unset under `APP_ENV=development`; the Docker Compose stack and the production deployment use PostgreSQL.
+Redis is optional; without it, rate-limit counters fall back to an in-process dict. The backend also runs on SQLite locally when `DATABASE_URL` is unset under `APP_ENV=development`. The Docker Compose stack and the production deployment use PostgreSQL.
 </details>
 
 ## 📝 Changelog
@@ -264,18 +260,18 @@ The module predicts the 2-hour postprandial glucose response (PPGR) on real open
 
 | Stage | Headline result |
 |---|---|
-| Reproduces the published baseline — CGMacros, breakfast, LOPO | AUC *r* = 0.890 · iAUC *r* = 0.655 (paper ≈ 0.89 / ≈ 0.64) |
-| Extends across meal types — 1,557 of 1,699 meals, 45 subjects (142 non-positive-iAUC meals excluded) | AUC *r* = 0.838 · iAUC *r* = 0.451 |
-| Transfers the frozen model to an independent cohort — BIG IDEAs, 16 subjects, 656 meals, Dexcom G6 | AUC *r* = 0.569; iAUC / peak *r* ≈ 0.22 → domain shift |
+| Reproduces the published baseline (CGMacros, breakfast, LOPO) | AUC *r* = 0.890 · iAUC *r* = 0.655 (paper ≈ 0.89 / ≈ 0.64) |
+| Extends across meal types (1,557 of 1,699 meals, 45 subjects; 142 non-positive-iAUC meals excluded) | AUC *r* = 0.838 · iAUC *r* = 0.451 |
+| Transfers the frozen model to an independent cohort (BIG IDEAs, 16 subjects, 656 meals, Dexcom G6) | AUC *r* = 0.569; iAUC / peak *r* ≈ 0.22 → domain shift |
 | Goes beyond a point estimate | Conformal intervals · within/between-subject decomposition · subject-random-intercept mixed-effects model |
 
-- **Method:** strict leave-one-subject-out; XGBoost benchmarked against a mean predictor and two macronutrient-only Ridge baselines.
-- **Artifacts:** [21-page report](research/reports/technical_report.pdf) · [pipeline](research/src/) · [result CSVs](research/experiments/) · [figures](research/reports/figures/).
-- **Provenance:** every number is regenerated from `research/experiments/*.csv` and must match the technical report. The repository snapshot is pinned at tag [`v1.0.0`](https://github.com/ElijahZhao/MetaNutri---AI-/tree/v1.0.0).
+Validation is strict leave-one-subject-out, with XGBoost benchmarked against a mean predictor and two macronutrient-only Ridge baselines. The artifacts are the [21-page report](research/reports/technical_report.pdf), the [pipeline](research/src/), the [result CSVs](research/experiments/) and the [figures](research/reports/figures/).
+
+Every number above is regenerated from `research/experiments/*.csv` and has to match the technical report. The repository snapshot is pinned at tag [`v1.0.0`](https://github.com/ElijahZhao/MetaNutri---AI-/tree/v1.0.0).
 
 ## 🧩 Repository relationships
 
-Three independent GitHub repositories. They are deliberately **not** linked by git — no submodule, no subtree.
+Three independent GitHub repositories, not linked by git: no submodule, no subtree.
 
 | | This repository | [`MetaNutri-Ai-ppgr-predictor`](https://github.com/ElijahZhao/MetaNutri-Ai-ppgr-predictor) | [`MetaNutri-Ai-RAG`](https://github.com/ElijahZhao/MetaNutri-Ai-RAG) |
 |---|---|---|---|
@@ -283,7 +279,7 @@ Three independent GitHub repositories. They are deliberately **not** linked by g
 | **Live** | <https://meta-nutri-ai.vercel.app> | <https://metanutri-ai-ppgr-predictor.streamlit.app> | <https://metanutri-ai-rag-question-answering.streamlit.app> |
 | **Role** | Source of truth | One-way, regenerated copy | Independent research repo |
 
-**Flow is one way:** this repository → `MetaNutri-Ai-ppgr-predictor`. The demo holds a curated subset (`app.py`, `inference.py`, `model/*.json`, `assets/`, `src/`, `reports/`, `experiments/`) and imports nothing from the platform. If the two disagree, this repository wins. The RAG repository is not exported from here: it owns its data pipeline, retrieval stack, evaluation suite and paper.
+Flow is one way. Everything travels from this repository to `MetaNutri-Ai-ppgr-predictor`; the demo holds a curated subset (`app.py`, `inference.py`, `model/*.json`, `assets/`, `src/`, `reports/`, `experiments/`) and imports nothing from the platform. If the two disagree, this repository wins. The RAG repository is not exported from here: it owns its data pipeline, retrieval stack, evaluation suite and paper.
 
 ## 🔌 API & AI/ML
 
@@ -332,10 +328,7 @@ All jobs run on every push and pull request via [`.github/workflows/ci.yml`](.gi
 
 **MetaNutri** integrates genomics, microbiome and metabolomics data into personalized nutrition views.
 
-- **What runs live:** authentication, database CRUD, food search, import/export, plus deterministic heuristics for glucose, nutrient-absorption and risk estimates — illustrative only.
-- **Research scaffolding (not live):** `research/prototypes/` is not trained on real data and is never loaded at runtime.
-- **Where the real AI is:** [`research/`](research/) and the two sibling repositories, deployed independently.
-- **Not a medical device.** Nothing here is medical advice; never use it for clinical decisions.
+Authentication, database CRUD, food search and import/export run live, and the glucose, nutrient-absorption and risk figures beside them are rule-based illustrations. `research/prototypes/` is not trained on real data and is never loaded at runtime. The models themselves live in [`research/`](research/) and in the two sibling repositories, each deployed separately. Nothing here is medical advice, and none of it belongs in a clinical decision.
 
 | Problem | Response |
 |---|---|
@@ -345,18 +338,18 @@ All jobs run on every push and pull request via [`.github/workflows/ci.yml`](.gi
 | "Black box" AI | Transparent rule-based scoring exposes contributing factors |
 | Reactive healthcare | Early deficiency detection and risk alerts |
 
-**Bundled datasets are curated samples, not third-party dumps.** The dataset "download" endpoints regenerate local sample files; the TianChi client returns mock placeholder listings. See [Limitations](docs/ROADMAP.md).
+The bundled datasets are curated samples rather than third-party dumps: the "download" endpoints regenerate local sample files, and the TianChi client returns mock placeholder listings. See [Limitations](docs/ROADMAP.md).
 
-**Development note.** AI coding tools assisted with scaffolding, refactoring and documentation. Architecture, product decisions and final review are the author's own; generated output was reviewed and adapted before merging.
+AI coding tools assisted with scaffolding, refactoring and documentation. Architecture, product decisions and final review are mine; generated output was reviewed and adapted before merging.
 
 ## 📚 Documentation
 
-- [API.md](docs/API.md) — endpoints and auth
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md) — services, data flow, same-origin proxy
-- [DATASETS.md](docs/DATASETS.md) — the 8 curated datasets and provenance
-- [DEPLOYMENT.md](docs/DEPLOYMENT.md) — cloud deployment
-- [ROADMAP.md](docs/ROADMAP.md) — research roadmap and scope
-- [PROJECT-NOTES.md](docs/PROJECT-NOTES.md) — why the platform and the research module are separate
+- [API.md](docs/API.md): endpoints and auth
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md): services, data flow, same-origin proxy
+- [DATASETS.md](docs/DATASETS.md): the 8 curated datasets and provenance
+- [DEPLOYMENT.md](docs/DEPLOYMENT.md): cloud deployment
+- [ROADMAP.md](docs/ROADMAP.md): research roadmap and scope
+- [PROJECT-NOTES.md](docs/PROJECT-NOTES.md): why the platform and the research module are separate
 
 ## 🤝 Contributing
 
@@ -372,7 +365,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full process.
 
 ## 📄 License
 
-MIT — see [LICENSE](LICENSE). If you use this work, please cite it via [`CITATION.cff`](CITATION.cff).
+MIT. See [LICENSE](LICENSE). If you use this work, please cite it via [`CITATION.cff`](CITATION.cff).
 
 ## 📮 Contact
 
