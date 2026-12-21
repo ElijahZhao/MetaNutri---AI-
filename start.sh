@@ -54,7 +54,8 @@ start_backend() {
 
     print_info "启动后端服务..."
     cd "$BACKEND_DIR"
-    python -m alembic upgrade head
+    # 迁移失败不阻断启动：数据库稍后恢复时 /health 会自动转好
+    python -m alembic upgrade head || print_warning "数据库迁移失败，后端仍会启动（/health 将显示 degraded）"
     python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload > "$ROOT_DIR/backend.log" 2>&1 &
     BACKEND_PID=$!
     echo $BACKEND_PID > "$BACKEND_PID_FILE"

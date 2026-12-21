@@ -123,11 +123,20 @@ docker-compose up -d
 
 ## 6. 保活（Render 免费层）
 
-Render 免费 Web Service 在 **约 15 分钟无请求后进入休眠**，下一次请求会触发冷启动（可能等待数十秒）。生产环境通过 **外部定时器 cron-job.org** 每 10 分钟请求一次 `/health` 维持实例常驻：
+Render 免费 Web Service 在 **约 15 分钟无请求后进入休眠**，下一次请求会触发冷启动（可能等待数十秒）。生产环境通过 **外部定时器 cron-job.org** 每 10 分钟请求一次 `/healthz` 维持实例常驻：
 
 - 任务 URL：`https://metanutri-backend.onrender.com/healthz`（存活探针，不查数据库；用 `/health` 会在数据库抖动时被判失败）
 - 频率：每 10 分钟
 - 自定义请求头（用于在日志中识别）：`User-Agent: MetaNutriKeepAlive/1.0`
+
+### Render 健康检查路径
+
+Render 会每 5 秒对 **Health Check Path** 发一次请求，运行中的实例连续失败 60 秒就会被 **自动重启**。因此该路径必须是 `/healthz`：
+
+- Render Dashboard → 服务 → **Settings → Health Checks → Health Check Path** = `/healthz`
+- 若填成 `/health`，数据库任何一次抖动都会让连续探测失败，Render 判定实例不健康并重启；重启时若数据库仍未恢复，迁移失败会让进程再起不来，形成重启循环，最终触发 Render 的唤醒限流（`x-render-routing: hibernate-rate-limited`，对访客返回 429）
+
+`/health` 只作为**就绪指标**给人工排障和外部监控使用，不参与 Render 的存活判定。
 
 > 注意：免费的 750 实例小时/月按「实例运行时长」计，保活会让实例近乎全天运行（约 720 小时/月），仍在上限内；若同账号还有其它常驻服务，请留意总额度。
 >
@@ -138,7 +147,7 @@ Render 免费 Web Service 在 **约 15 分钟无请求后进入休眠**，下一
 Render 免费档的带宽额度（5 GB/月）没有仓库级 API 可查，需要人工开启通知：
 
 - Render Dashboard → **Notifications**：开启服务暂停、部署失败和用量提醒邮件。
-- cron-job.org 的 `/health` 保活任务：开启失败通知；连续失败时能尽早发现后端不可用。
+- cron-job.org 的 `/healthz` 保活任务：开启失败通知；连续失败时能尽早发现后端不可用。
 - 每月初检查 **Billing → Bandwidth**，确认本月用量没有接近 5 GB。
 
 > 免费额度耗尽会暂停 workspace 下所有 Free 服务直到下个月，且不会自动恢复；这类通知不要静音。
@@ -179,6 +188,8 @@ GET /healthz
 ```
 
 恒定返回 `{"status": "ok"}`，不访问数据库，因此数据库抖动不会让 cron-job.org 记一次失败。
+
+启动流程也不再被数据库阻塞：容器先跑 `alembic upgrade head`（失败重试 3 次），无论成败都会启动 uvicorn；应用启动时的建表失败只记日志。数据库恢复后 `/health` 会自动从 503 转回 200，无需重启实例。
 
 ---
 

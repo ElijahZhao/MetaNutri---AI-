@@ -21,12 +21,11 @@ async def lifespan(app: FastAPI):
             await conn.run_sync(Base.metadata.create_all)
         logger.info("Database tables initialized successfully")
     except Exception:
-        # In production a database that cannot be initialized must fail the
-        # deploy instead of serving a healthy-looking API whose routes all 500.
-        logger.exception("Database initialization failed")
-        if settings.is_production:
-            raise
-        logger.warning("Development mode: starting without a working database")
+        # Never block startup on the database. If it is unreachable when the
+        # container boots, the process still has to come up: /healthz must keep
+        # answering 200 so the platform and the keep-alive timer leave the
+        # instance alone, and /health reports the failure as 503 readiness.
+        logger.exception("Database initialization failed; starting in degraded mode")
     try:
         await seed_foods()
         logger.info("Food seed data ensured (idempotent)")
